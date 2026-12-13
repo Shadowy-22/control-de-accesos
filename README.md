@@ -35,8 +35,8 @@ A worker can only enter if the community is active, their company is approved an
 ## Architecture
 
 ```mermaid
-flowchart LR
-    U[Browser] --> N[nginx<br/>React app]
+flowchart TD
+    U[Browser] --> N[nginx + React app]
     N -->|/api| B[Spring Boot API]
     B --> D[(PostgreSQL)]
     B --> F[Uploaded files]
