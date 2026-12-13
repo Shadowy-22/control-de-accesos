@@ -4,7 +4,9 @@
 
 Final project of the IT Analyst degree at UNSAdA (Argentina), built by a team of 5 over 12 weeks, up to release 1.0. Final grade: 9/10.
 
-> The interface and the technical documentation are in Spanish: [Guía técnica](docs/GUIA-TECNICA.md).
+📐 **[Architecture and design decisions](docs/ARCHITECTURE.md)** · 📘 [Guía técnica (setup and development, in Spanish)](docs/GUIA-TECNICA.md)
+
+> The interface is in Spanish.
 
 ![Administrator dashboard](docs/img/panel.png)
 
@@ -30,7 +32,7 @@ A worker can only enter if the community is active, their company is approved an
 - **Backend:** Java 17, Spring Boot 4, Spring Security, Spring Data JPA, Flyway, PostgreSQL 17
 - **Frontend:** React 19, TypeScript, Vite, Ant Design, TanStack Query
 - **Infrastructure:** Docker Compose, nginx
-- **Testing:** JUnit (400+ tests) and a Postman collection that covers every role
+- **Testing:** JUnit and Mockito (400+ tests), and a Postman collection with 139 requests that covers every role
 
 ## Architecture
 
@@ -47,6 +49,8 @@ flowchart TD
 - **Data isolation.** Each community and each company only sees its own data. This is enforced in the backend, not just hidden on screen.
 - **One build for every environment.** The frontend does not know the backend's address: nginx forwards `/api`, and everything else is set through environment variables.
 
+Diagrams, data model, and the alternatives we discarded: **[Architecture and design decisions](docs/ARCHITECTURE.md)**.
+
 ## My role
 
 I'm [Juan Bautista Aguilar](https://github.com/Shadowy-22). I acted as the team's technical lead and worked mainly on:
@@ -54,6 +58,7 @@ I'm [Juan Bautista Aguilar](https://github.com/Shadowy-22). I acted as the team'
 - **Security:** login and JWT sessions, instant revocation, role permissions, data isolation, password recovery by email and first-administrator activation.
 - **Infrastructure:** the Docker Compose setup and its environments, nginx with security headers, and request logging.
 - **Shared foundations:** pagination, test data, the Postman collection, responsive layout and the administrator dashboard.
+- **Technical documentation:** the architecture document, with the team's decisions and their reasons.
 - **Teamwork:** splitting up tasks and reviewing Pull Requests.
 
 My teammates built the community, operator, guard, company, worker, gate and access-history modules. This is a fork: the team's original repository, with everyone's contributions, is [here](https://github.com/sscarcelli-ops/Proyecto-de-desarrollo-2026-grupo-4).
