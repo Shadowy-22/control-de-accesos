@@ -28,6 +28,7 @@ export function LoginPage() {
   // Se lee al entrar y se olvida: si recarga el login, el aviso ya no aparece
   const [avisoSesion] = useState(authToken.avisoLogin);
   useEffect(() => authToken.olvidarAvisoLogin(), []);
+  const [formularioAbierto, setFormularioAbierto] = useState(!ES_DEMO);
   const estado = useLocation().state as (CuentaCreadaState & PasswordRestablecidaState) | null;
   const cuentaCreada = estado?.cuentaCreada;
   const passwordRestablecida = estado?.passwordRestablecida;
@@ -86,49 +87,56 @@ export function LoginPage() {
       )}
 
       {ES_DEMO && (
-        <AccesosDemo onEntrar={onFinish} entrandoCon={login.isPending ? login.variables.email : undefined} />
+        <AccesosDemo
+          onEntrar={onFinish}
+          entrandoCon={login.isPending ? login.variables.email : undefined}
+          formularioAbierto={formularioAbierto}
+          onAbrirFormulario={() => setFormularioAbierto(true)}
+        />
       )}
 
-      <Form
-        layout="vertical"
-        size="large"
-        initialValues={{ email: cuentaCreada }}
-        // Sin "*": en un login es obvio que los dos campos son obligatorios
-        requiredMark={false}
-        onFinish={onFinish}
-        onValuesChange={() => login.isError && login.reset()}
-      >
-        <Form.Item
-          label="Email"
-          name="email"
-          normalize={recortarEmail}
-          rules={[
-            { required: true, message: 'El email es obligatorio' },
-            { type: 'email', message: 'Ingresá un email válido' },
-          ]}
+      {formularioAbierto && (
+        <Form
+          layout="vertical"
+          size="large"
+          initialValues={{ email: cuentaCreada }}
+          // Sin "*": en un login es obvio que los dos campos son obligatorios
+          requiredMark={false}
+          onFinish={onFinish}
+          onValuesChange={() => login.isError && login.reset()}
         >
-          <Input placeholder="Ingresá tu email" autoComplete="username" inputMode="email" maxLength={255} />
-        </Form.Item>
+          <Form.Item
+            label="Email"
+            name="email"
+            normalize={recortarEmail}
+            rules={[
+              { required: true, message: 'El email es obligatorio' },
+              { type: 'email', message: 'Ingresá un email válido' },
+            ]}
+          >
+            <Input placeholder="Ingresá tu email" autoComplete="username" inputMode="email" maxLength={255} />
+          </Form.Item>
 
-        <Form.Item
-          label="Contraseña"
-          name="password"
-          rules={[{ required: true, message: 'La contraseña es obligatoria' }]}
-          style={{ marginBottom: ES_DEMO ? 24 : 8 }}
-        >
-          <Input.Password placeholder="Ingresá tu contraseña" autoComplete="current-password" maxLength={72} />
-        </Form.Item>
+          <Form.Item
+            label="Contraseña"
+            name="password"
+            rules={[{ required: true, message: 'La contraseña es obligatoria' }]}
+            style={{ marginBottom: ES_DEMO ? 24 : 8 }}
+          >
+            <Input.Password placeholder="Ingresá tu contraseña" autoComplete="current-password" maxLength={72} />
+          </Form.Item>
 
-        {!ES_DEMO && (
-          <Flex justify="flex-end" style={{ marginBottom: 24 }}>
-            <Link to={PATHS.recuperarPassword}>¿Olvidaste tu contraseña?</Link>
-          </Flex>
-        )}
+          {!ES_DEMO && (
+            <Flex justify="flex-end" style={{ marginBottom: 24 }}>
+              <Link to={PATHS.recuperarPassword}>¿Olvidaste tu contraseña?</Link>
+            </Flex>
+          )}
 
-        <Button type="primary" htmlType="submit" block loading={login.isPending}>
-          Ingresar
-        </Button>
-      </Form>
+          <Button type="primary" htmlType="submit" block loading={login.isPending}>
+            Ingresar
+          </Button>
+        </Form>
+      )}
 
       {/* Solo Empresas y Monotributistas se registran solos (RF-08); Operadores y Guardias los crea otro */}
       {!ES_DEMO && (

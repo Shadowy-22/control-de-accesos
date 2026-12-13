@@ -18,10 +18,13 @@ interface Props {
   onEntrar: (credenciales: LoginRequest) => void;
   // Email con el que se está entrando, o undefined si no hay un ingreso en curso
   entrandoCon?: string;
+  // El formulario de siempre arranca cerrado: la mayoría entra con los botones
+  formularioAbierto: boolean;
+  onAbrirFormulario: () => void;
 }
 
 /** Modo demo: entrar con un clic como cada rol, sin escribir la contraseña. Usa el mismo login que el formulario. */
-export function AccesosDemo({ onEntrar, entrandoCon }: Props) {
+export function AccesosDemo({ onEntrar, entrandoCon, formularioAbierto, onAbrirFormulario }: Props) {
   return (
     <>
       <AvisoDemo style={{ marginBottom: 20 }} />
@@ -43,7 +46,18 @@ export function AccesosDemo({ onEntrar, entrandoCon }: Props) {
           </Button>
         ))}
       </Flex>
-      <Divider plain style={{ margin: '24px 0 16px' }}>o con otra cuenta</Divider>
+      {formularioAbierto ? (
+        <>
+          <Divider plain style={{ margin: '24px 0 8px' }}>Entrar con otra cuenta</Divider>
+          <Typography.Text type="secondary" style={{ marginBottom: 16, textAlign: 'center' }}>
+            Para cuentas creadas dentro de la demo.
+          </Typography.Text>
+        </>
+      ) : (
+        <Button type="link" onClick={onAbrirFormulario} style={{ marginTop: 16, alignSelf: 'center' }}>
+          Entrar con otra cuenta
+        </Button>
+      )}
     </>
   );
 }
