@@ -103,6 +103,25 @@ hace falta tocar el código ni el `docker-compose.yml`.
   `DiscoFileStorageService`). Para un almacenamiento que no sea una carpeta (por ejemplo S3), se agrega otra
   implementación de esa interfaz sin cambiar el resto del sistema.
 
+### Modo demo (publicado en internet)
+
+Para dejar la app en internet con cuentas compartidas y que cualquiera la pruebe. Se enciende con dos variables; sin
+ellas el sistema funciona igual que siempre:
+
+| Dónde | Variable | Qué hace |
+|---|---|---|
+| Backend | `SPRING_PROFILES_ACTIVE=demo` | Activa `prod` y `seed`, los bloqueos y el reinicio de los datos (paquete `demo`) |
+| Frontend, al compilar | `VITE_DEMO=true` | Botones para entrar con cada rol y avisos de que los datos son inventados |
+
+- **Bloqueado** (403 `NO_DISPONIBLE_EN_DEMO`): registro, recuperar y cambiar contraseñas, subir archivos, y modificar las
+  cuentas de los botones o su barrio. El resto funciona: registrar ingresos, crear guardias, aprobar empresas, etc.
+- **Cerrar sesión** cierra solo la de ese navegador: la cuenta es compartida y el cierre normal echaría a los demás.
+- **Inicios de sesión:** hasta 30 por minuto entre todos (`DEMO_LOGINS_POR_MINUTO`); después responde 429.
+- **Reinicio:** todos los días a las 5 (`DEMO_REINICIO_CRON`) borra la base y vuelve a cargar los datos de prueba. Si la
+  app estaba apagada a esa hora, lo hace al arrancar.
+- **Nunca apuntarlo a una base con datos reales.** Como seguro, si la base tiene tablas pero no los datos de prueba, el
+  backend no arranca y no borra nada.
+
 ### Desarrollo
 
 ```bash

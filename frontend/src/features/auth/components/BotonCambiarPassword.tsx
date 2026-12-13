@@ -4,6 +4,7 @@ import Icon, { MoreOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router';
 import { palette } from '../../../app/theme';
 import { PATHS } from '../../../routes/paths';
+import { ES_DEMO } from '../../../shared/lib/demo';
 
 /** Llave del wireframe: el KeyOutlined de Ant Design, en tamaño chico, se confunde con una lupa. */
 function LlaveSvg(props: ComponentProps<'svg'>) {
@@ -27,6 +28,9 @@ const iconoLlave = <Icon component={LlaveSvg} style={{ fontSize: 18 }} />;
 export function BotonCambiarPassword({ forma }: { forma: 'puntos' | 'boton' | 'link' }) {
   const navigate = useNavigate();
   const abrir = () => navigate(PATHS.cambiarPassword);
+
+  // Las cuentas de la demo son compartidas: el backend no deja cambiar la contraseña
+  if (ES_DEMO) return null;
 
   if (forma === 'link') {
     return (

@@ -14,6 +14,8 @@ import { MI_SOLICITUD_KEY } from '../../perfiles/api/perfiles';
 import type { CuentaCreadaState } from './ActivacionPage';
 import type { PasswordRestablecidaState } from './RestablecerPasswordPage';
 import { recortarEmail } from '../../../shared/lib/email';
+import { ES_DEMO } from '../../../shared/lib/demo';
+import { AccesosDemo } from '../../demo/AccesosDemo';
 
 /**
  * US-04: inicio de sesión (wireframe "Bienvenido"). Una sola pantalla para escritorio y celular: el formulario
@@ -83,6 +85,10 @@ export function LoginPage() {
         <Alert type="error" showIcon title={getErrorMessage(login.error)} style={{ marginBottom: 24 }} />
       )}
 
+      {ES_DEMO && (
+        <AccesosDemo onEntrar={onFinish} entrandoCon={login.isPending ? login.variables.email : undefined} />
+      )}
+
       <Form
         layout="vertical"
         size="large"
@@ -108,14 +114,16 @@ export function LoginPage() {
           label="Contraseña"
           name="password"
           rules={[{ required: true, message: 'La contraseña es obligatoria' }]}
-          style={{ marginBottom: 8 }}
+          style={{ marginBottom: ES_DEMO ? 24 : 8 }}
         >
           <Input.Password placeholder="Ingresá tu contraseña" autoComplete="current-password" maxLength={72} />
         </Form.Item>
 
-        <Flex justify="flex-end" style={{ marginBottom: 24 }}>
-          <Link to={PATHS.recuperarPassword}>¿Olvidaste tu contraseña?</Link>
-        </Flex>
+        {!ES_DEMO && (
+          <Flex justify="flex-end" style={{ marginBottom: 24 }}>
+            <Link to={PATHS.recuperarPassword}>¿Olvidaste tu contraseña?</Link>
+          </Flex>
+        )}
 
         <Button type="primary" htmlType="submit" block loading={login.isPending}>
           Ingresar
@@ -123,10 +131,12 @@ export function LoginPage() {
       </Form>
 
       {/* Solo Empresas y Monotributistas se registran solos (RF-08); Operadores y Guardias los crea otro */}
-      <Flex vertical align="center" gap={4} style={{ marginTop: 16 }}>
-        <Typography.Text type="secondary">¿No tenés cuenta?</Typography.Text>
-        <Link to={PATHS.registro}>Registrate como empresa o monotributista</Link>
-      </Flex>
+      {!ES_DEMO && (
+        <Flex vertical align="center" gap={4} style={{ marginTop: 16 }}>
+          <Typography.Text type="secondary">¿No tenés cuenta?</Typography.Text>
+          <Link to={PATHS.registro}>Registrate como empresa o monotributista</Link>
+        </Flex>
+      )}
     </Flex>
   );
 }

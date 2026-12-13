@@ -1,0 +1,13 @@
+# Modo demo: la app publicada en internet con cuentas compartidas (paquete demo).
+# SPRING_PROFILES_ACTIVE=demo activa también prod (sin Swagger, con credenciales propias) y seed (datos de prueba): el
+# grupo está en application.yml.
+spring:
+  flyway:
+    # El reinicio borra la base y la vuelve a cargar. DatosDemo se niega si la base no tiene los datos de prueba.
+    clean-disabled: false
+
+app:
+  demo:
+    # Todos los días a las 5 de la mañana, en la zona de ZONA_HORARIA
+    reinicio-cron: ${DEMO_REINICIO_CRON:0 0 5 * * *}
+    logins-por-minuto: ${DEMO_LOGINS_POR_MINUTO:30}
