@@ -36,20 +36,13 @@ A worker can only enter if the community is active, their company is approved an
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    U[Browser] --> N[nginx + React app]
-    N -->|/api| B[Spring Boot API]
-    B --> D[(PostgreSQL)]
-    B --> F[Uploaded files]
-    B --> M[Email server]
-```
+[![Architecture](docs/img/architecture.png)](docs/ARCHITECTURE.md)
 
 - **Sessions that can be revoked instantly.** Tokens are signed JWTs, but every request also checks in the database that the session and the account are still valid. Logging out or suspending an account takes effect on the next request, not when the token expires.
 - **Data isolation.** Each community and each company only sees its own data. This is enforced in the backend, not just hidden on screen.
 - **One build for every environment.** The frontend does not know the backend's address: nginx forwards `/api`, and everything else is set through environment variables.
 
-Diagrams, data model, and the alternatives we discarded: **[Architecture and design decisions](docs/ARCHITECTURE.md)**.
+More diagrams, the data model and the alternatives we discarded: **[Architecture and design decisions](docs/ARCHITECTURE.md)**.
 
 ## My role
 
