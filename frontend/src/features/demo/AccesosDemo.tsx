@@ -1,5 +1,7 @@
 import { Button, Divider, Flex, Typography } from 'antd';
 import { AvisoDemo } from './AvisoDemo';
+import { AvisoDespertando } from './AvisoDespertando';
+import { useServidorDespierto } from './useServidorDespierto';
 import { palette } from '../../app/theme';
 import type { ApiSchema } from '../../shared/api/types';
 
@@ -25,9 +27,11 @@ interface Props {
 
 /** Modo demo: entrar con un clic como cada rol, sin escribir la contraseña. Usa el mismo login que el formulario. */
 export function AccesosDemo({ onEntrar, entrandoCon, formularioAbierto, onAbrirFormulario }: Props) {
+  const { despierto } = useServidorDespierto();
   return (
     <>
-      <AvisoDemo style={{ marginBottom: 20 }} />
+      <AvisoDemo completo style={{ marginBottom: 20 }} />
+      <AvisoDespertando style={{ marginBottom: 20 }} />
       <Typography.Text strong style={{ marginBottom: 12 }}>Elegí con qué rol entrar:</Typography.Text>
       <Flex vertical gap={10}>
         {CUENTAS.map(({ rol, email, hace }) => (
@@ -35,7 +39,7 @@ export function AccesosDemo({ onEntrar, entrandoCon, formularioAbierto, onAbrirF
             key={email}
             block
             loading={entrandoCon === email}
-            disabled={entrandoCon !== undefined && entrandoCon !== email}
+            disabled={!despierto || (entrandoCon !== undefined && entrandoCon !== email)}
             onClick={() => onEntrar({ email, password: PASSWORD })}
             style={{ height: 'auto', padding: '10px 14px', justifyContent: 'flex-start', textAlign: 'left', whiteSpace: 'normal' }}
           >
@@ -54,7 +58,7 @@ export function AccesosDemo({ onEntrar, entrandoCon, formularioAbierto, onAbrirF
           </Typography.Text>
         </>
       ) : (
-        <Button type="link" onClick={onAbrirFormulario} style={{ marginTop: 16, alignSelf: 'center' }}>
+        <Button type="link" disabled={!despierto} onClick={onAbrirFormulario} style={{ marginTop: 16, alignSelf: 'center' }}>
           Entrar con otra cuenta
         </Button>
       )}
