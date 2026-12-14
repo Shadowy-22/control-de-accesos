@@ -113,14 +113,36 @@ ellas el sistema funciona igual que siempre:
 | Backend | `SPRING_PROFILES_ACTIVE=demo` | Activa `prod` y `seed`, los bloqueos y el reinicio de los datos (paquete `demo`) |
 | Frontend, al compilar | `VITE_DEMO=true` | Botones para entrar con cada rol y avisos de que los datos son inventados |
 
-- **Bloqueado** (403 `NO_DISPONIBLE_EN_DEMO`): registro, recuperar y cambiar contraseñas, subir archivos, y modificar las
-  cuentas de los botones o su barrio. El resto funciona: registrar ingresos, crear guardias, aprobar empresas, etc.
+- **Bloqueado para todos** (403 `NO_DISPONIBLE_EN_DEMO`): registro, recuperar y cambiar contraseñas, y subir o eliminar
+  archivos.
+- **Bloqueado solo para lo que comparten los visitantes**, que no se puede modificar, suspender ni desactivar: las cuentas
+  de los botones, su barrio, los trabajadores de los DNI que sugiere la garita y su Empresa. Con los demás datos sí:
+  crear guardias, aprobar empresas, dar de baja trabajadores, etc. Lo que haga un visitante lo ven los otros hasta el
+  reinicio.
 - **Cerrar sesión** cierra solo la de ese navegador: la cuenta es compartida y el cierre normal echaría a los demás.
-- **Inicios de sesión:** hasta 30 por minuto entre todos (`DEMO_LOGINS_POR_MINUTO`); después responde 429.
-- **Reinicio:** todos los días a las 5 (`DEMO_REINICIO_CRON`) borra la base y vuelve a cargar los datos de prueba. Si la
-  app estaba apagada a esa hora, lo hace al arrancar.
+- **Contraseñas:** se comprueban o se crean hasta 30 por minuto entre todos (`DEMO_CONTRASENAS_POR_MINUTO`); después
+  responde 429. Los botones no gastan de ese límite.
+- **Reinicio:** todos los días a las 5 (`DEMO_REINICIO_CRON`) borra la base y vuelve a cargar los datos de prueba. Si
+  falla, vuelve a probar al minuto, a los 5, a los 25 y a los 60. Si la app estaba apagada a esa hora, lo hace al
+  arrancar.
+- **Arranque lento:** un servidor gratuito se apaga sin visitas. El login consulta `GET /api/demo/salud` y, si no
+  contesta, avisa que se está despertando y habilita los botones cuando está listo.
 - **Nunca apuntarlo a una base con datos reales.** Como seguro, si la base tiene tablas pero no los datos de prueba, el
   backend no arranca y no borra nada.
+
+Para publicarlo gratis: la base en Neon, el backend en Render (`render.yaml`) y el frontend en Vercel
+(`frontend/vercel.json`).
+
+1. **Neon:** crear el proyecto en AWS US East 1, la misma región que Render en `render.yaml` (después no se puede
+   cambiar). Dejar el cómputo máximo en 0,25 y copiar la conexión directa, la que no dice `-pooler`.
+2. **Render:** New → Blueprint, con este repositorio. Pide cuatro valores:
+   - `SPRING_DATASOURCE_URL`: `jdbc:postgresql://HOST/neondb?sslmode=require&channelBinding=require`
+   - `DB_USER` y `DB_PASSWORD`: los de Neon
+   - `CORS_ALLOWED_ORIGINS`: la dirección de Vercel, sin barra al final
+3. **Vercel:** importar el repositorio con `frontend` como Root Directory. Si la dirección que dio Render no es la de
+   `frontend/vercel.json`, corregirla ahí.
+4. **Para que no se apague:** un servicio gratuito que visite `https://<render>/api/demo/salud` cada 10 minutos. Esa
+   dirección no usa la base, así Neon se puede apagar y no gasta las horas del mes.
 
 ### Desarrollo
 
@@ -159,6 +181,7 @@ Perfiles (`SPRING_PROFILES_ACTIVE` en `backend/.env`):
 | `dev` | Por defecto. Muestra el SQL y tolera migraciones mergeadas fuera de orden |
 | `dev,seed` | `dev` + datos de prueba del camino feliz (`db/seed`) |
 | `prod` | Credenciales de la BD obligatorias, sin Swagger |
+| `demo` | `prod` + datos de prueba + límites para publicarlo en internet (ver "Modo demo") |
 
 ### Migraciones
 
