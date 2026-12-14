@@ -3,13 +3,18 @@ package ar.edu.grupo4.accesos.demo;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Las cuentas compartidas de los botones del login. Si un visitante deshabilita al Guardia o desactiva su barrio, nadie
- * más podría entrar con ese rol hasta el reinicio: por eso no se pueden modificar.
+ * Los datos que necesitan todos los visitantes y por eso no se pueden modificar:
+ * - Las cuentas de los botones del login y su barrio: si alguien deshabilita al Guardia, nadie más podría entrar con ese
+ *   rol hasta el reinicio.
+ * - Los trabajadores con los DNI que sugiere la garita (GaritaPage.tsx) y su Empresa: si alguien los da de baja, la
+ *   sugerencia quedaría mintiendo.
  */
 class CuentasDemo {
 
-    private static final String EMAILS =
-        "('admin@seed.test', 'operador@seed.test', 'guardia@seed.test', 'empresa.demo@seed.test')";
+    // Las de los botones y empresa@seed.test, la Empresa de los dos primeros DNI
+    private static final String EMAILS = "('admin@seed.test', 'operador@seed.test', 'guardia@seed.test', "
+        + "'empresa.demo@seed.test', 'empresa@seed.test')";
+    private static final String DNIS = "('30444555', '30333444', '42000101')";
 
     private final JdbcTemplate jdbc;
 
@@ -30,6 +35,10 @@ class CuentasDemo {
     boolean esBarrio(long barrioId) {
         return existe("SELECT EXISTS (SELECT 1 FROM barrio b JOIN usuario u ON u.id = b.operador_id "
             + "WHERE b.id = ? AND u.email IN " + EMAILS + ")", barrioId);
+    }
+
+    boolean esTrabajador(long trabajadorId) {
+        return existe("SELECT EXISTS (SELECT 1 FROM trabajador WHERE id = ? AND dni IN " + DNIS + ")", trabajadorId);
     }
 
     private boolean existe(String sql, long id) {

@@ -26,8 +26,9 @@ class BloqueosDemoInterceptor implements HandlerInterceptor {
     private static final String CUENTA_COMPARTIDA =
         "Esta cuenta es parte de la demo y la comparten todos: no se puede modificar. Probá con otra del listado.";
     private static final String BARRIO_COMPARTIDO =
-        "Este barrio es parte de la demo y lo comparten todos: no se puede desactivar ni cambiar su Operador. "
-            + "Probá con otro del listado.";
+        "Este barrio es parte de la demo y lo comparten todos: no se puede modificar. Probá con otro del listado.";
+    private static final String TRABAJADOR_DE_EJEMPLO =
+        "Este trabajador es uno de los ejemplos de la garita: no se puede modificar. Probá con otro del listado.";
 
     /** Para qué ids se bloquea y el mensaje que ve el usuario. */
     private record Bloqueo(LongPredicate ids, String mensaje) { }
@@ -36,6 +37,8 @@ class BloqueosDemoInterceptor implements HandlerInterceptor {
 
     BloqueosDemoInterceptor(CuentasDemo cuentas) {
         LongPredicate todos = id -> true;
+        Bloqueo archivos = new Bloqueo(todos,
+            "Eliminar archivos está desactivado en la demo: no se pueden volver a subir.");
         Bloqueo recupero = new Bloqueo(todos, "Recuperar la contraseña está desactivado en la demo.");
         bloqueos = Map.ofEntries(
             Map.entry("POST /api/auth/registro", new Bloqueo(todos,
@@ -49,9 +52,18 @@ class BloqueosDemoInterceptor implements HandlerInterceptor {
                 "Cambiar contraseñas está desactivado en la demo.")),
             Map.entry("PUT /api/guardias/{id}", new Bloqueo(cuentas::esUsuario, CUENTA_COMPARTIDA)),
             Map.entry("PUT /api/guardias/{id}/estado", new Bloqueo(cuentas::esUsuario, CUENTA_COMPARTIDA)),
+            Map.entry("PUT /api/operadores/{id}", new Bloqueo(cuentas::esUsuario, CUENTA_COMPARTIDA)),
             Map.entry("POST /api/perfiles/{id}/suspender", new Bloqueo(cuentas::esPerfil, CUENTA_COMPARTIDA)),
+            Map.entry("POST /api/barrio/perfiles/{id}/deshabilitar", new Bloqueo(cuentas::esPerfil, CUENTA_COMPARTIDA)),
+            Map.entry("PUT /api/barrios/{id}", new Bloqueo(cuentas::esBarrio, BARRIO_COMPARTIDO)),
             Map.entry("PUT /api/barrios/{id}/estado", new Bloqueo(cuentas::esBarrio, BARRIO_COMPARTIDO)),
-            Map.entry("PUT /api/barrios/{id}/operador/reemplazo", new Bloqueo(cuentas::esBarrio, BARRIO_COMPARTIDO))
+            Map.entry("PUT /api/barrios/{id}/operador/reemplazo", new Bloqueo(cuentas::esBarrio, BARRIO_COMPARTIDO)),
+            Map.entry("PUT /api/trabajadores/{id}", new Bloqueo(cuentas::esTrabajador, TRABAJADOR_DE_EJEMPLO)),
+            Map.entry("POST /api/trabajadores/{id}/baja", new Bloqueo(cuentas::esTrabajador, TRABAJADOR_DE_EJEMPLO)),
+            Map.entry("DELETE /api/trabajadores/{id}/foto", archivos),
+            Map.entry("DELETE /api/trabajadores/{id}/documentos/{tipo}", archivos),
+            Map.entry("DELETE /api/monotributista/perfil/foto", archivos),
+            Map.entry("DELETE /api/monotributista/perfil/documentos/{tipo}", archivos)
         );
     }
 

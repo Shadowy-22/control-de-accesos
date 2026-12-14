@@ -1,22 +1,32 @@
 package ar.edu.grupo4.accesos.demo;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.time.Clock;
 import java.time.LocalDate;
 
-/** Conecta las piezas del modo demo: los bloqueos, el límite de inicios de sesión y el reinicio de los datos. */
+/** Conecta las piezas del modo demo: los bloqueos, el límite de contraseñas por minuto y el reinicio de los datos. */
 @Configuration
 @Profile("demo")
 @EnableScheduling
+@EnableResilientMethods // Permite usar @Retryable (ReinicioNocturno)
 public class DemoConfig {
 
     /**
@@ -29,13 +39,29 @@ public class DemoConfig {
         return flyway -> new DatosDemo(flyway).prepararAlArrancar(LocalDate.now());
     }
 
+    /** Reemplaza al PasswordEncoder de SecurityConfig, que sigue haciendo el bcrypt por dentro. */
     @Bean
-    WebMvcConfigurer bloqueosDeLaDemo(JdbcTemplate jdbc, @Value("${app.demo.logins-por-minuto}") int loginsPorMinuto) {
+    @Primary
+    PasswordEncoder demoPasswordEncoder(@Qualifier("passwordEncoder") PasswordEncoder bcrypt,
+                                        @Value("${app.demo.contrasenas-por-minuto}") int porMinuto) {
+        return new DemoPasswordEncoder(bcrypt, new LimitePorMinuto(porMinuto, Clock.systemUTC()));
+    }
+
+    /** SaludController se consulta sin sesión. Tiene su propia cadena para no tocar la de SecurityConfig. */
+    @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE)
+    SecurityFilterChain saludSinSesion(HttpSecurity http) throws Exception {
+        return http.securityMatcher(SaludController.RUTA)
+            .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+            .build();
+    }
+
+    @Bean
+    WebMvcConfigurer bloqueosDeLaDemo(JdbcTemplate jdbc) {
         return new WebMvcConfigurer() {
             @Override
             public void addInterceptors(InterceptorRegistry registry) {
-                registry.addInterceptor(new LimiteDeLoginInterceptor(loginsPorMinuto, Clock.systemUTC()))
-                    .addPathPatterns("/api/auth/login");
                 registry.addInterceptor(new BloqueosDemoInterceptor(new CuentasDemo(jdbc)))
                     .addPathPatterns("/api/**");
             }

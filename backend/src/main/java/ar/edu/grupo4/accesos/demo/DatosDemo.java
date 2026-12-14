@@ -43,9 +43,13 @@ class DatosDemo {
         }
     }
 
+    /** Si la base está vacía (un reinicio anterior se cortó después de borrar) solo carga: así se repara solo. */
     void reiniciar() {
-        exigirDatosDePrueba(flyway.info().applied());
-        flyway.clean();
+        MigrationInfo[] aplicadas = flyway.info().applied();
+        if (aplicadas.length > 0) {
+            exigirDatosDePrueba(aplicadas);
+            flyway.clean();
+        }
         flyway.migrate();
         log.info("Demo: datos reiniciados");
     }

@@ -78,6 +78,17 @@ class DatosDemoTest {
     }
 
     @Test
+    @DisplayName("Un reinicio anterior se cortó y dejó la base vacía: el siguiente carga los datos")
+    void reinicioConLaBaseVacia() {
+        baseCon();
+
+        datos.reiniciar();
+
+        verify(flyway).migrate();
+        verify(flyway, never()).clean();
+    }
+
+    @Test
     @DisplayName("Una base sin los datos de prueba es una base real: no se borra nunca")
     void baseReal() {
         baseCon(migracion("tablas", HOY.minusDays(1)));
