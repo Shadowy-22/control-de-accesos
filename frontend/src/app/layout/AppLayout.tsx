@@ -8,6 +8,7 @@ import { BotonCambiarPassword } from '../../features/auth/components/BotonCambia
 import { BotonCerrarSesion } from '../../features/auth/components/BotonCerrarSesion';
 import { Logo } from '../../shared/components/Logo';
 import { ROL_LABEL } from '../../shared/types/rol';
+import { AvisoDemo } from '../../features/demo/AvisoDemo';
 import { palette } from '../theme';
 import { usePantalla } from '../../shared/hooks/usePantalla';
 
@@ -145,6 +146,7 @@ export function AppLayout() {
             flex: 1,
           }}
         >
+          <AvisoDemo style={{ marginBottom: 16 }} />
           <Outlet />
         </Content>
       </Layout>
