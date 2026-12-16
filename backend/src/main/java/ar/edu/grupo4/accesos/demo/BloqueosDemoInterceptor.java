@@ -10,6 +10,7 @@ import org.springframework.web.servlet.HandlerMapping;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.LongPredicate;
 
 /**
@@ -21,7 +22,7 @@ import java.util.function.LongPredicate;
  */
 class BloqueosDemoInterceptor implements HandlerInterceptor {
 
-    private static final String CERRAR_SESION = "POST /api/auth/logout";
+    static final String CERRAR_SESION = "POST /api/auth/logout";
 
     private static final String CUENTA_COMPARTIDA =
         "Esta cuenta es parte de la demo y la comparten todos: no se puede modificar. Probá con otra del listado.";
@@ -65,6 +66,11 @@ class BloqueosDemoInterceptor implements HandlerInterceptor {
             Map.entry("DELETE /api/monotributista/perfil/foto", archivos),
             Map.entry("DELETE /api/monotributista/perfil/documentos/{tipo}", archivos)
         );
+    }
+
+    /** Las acciones con reglas, para que un test compruebe que existen en los Controllers. */
+    Set<String> acciones() {
+        return bloqueos.keySet();
     }
 
     @Override
