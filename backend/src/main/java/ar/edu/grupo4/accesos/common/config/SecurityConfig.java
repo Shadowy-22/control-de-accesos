@@ -62,6 +62,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    // No es la única cadena: con el perfil demo, DemoConfig agrega otra para /api/demo/salud que se revisa antes
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,

@@ -47,7 +47,11 @@ public class DemoConfig {
         return new DemoPasswordEncoder(bcrypt, new LimitePorMinuto(porMinuto, Clock.systemUTC()));
     }
 
-    /** SaludController se consulta sin sesión. Tiene su propia cadena para no tocar la de SecurityConfig. */
+    /**
+     * SaludController se consulta sin sesión. Tiene su propia cadena de filtros, en vez de estar en las rutas públicas
+     * de SecurityConfig, porque la ruta solo existe en la demo: así sin el perfil demo no queda nada de ella.
+     * Se revisa antes que la de SecurityConfig (HIGHEST_PRECEDENCE) y solo se aplica a esta ruta (securityMatcher).
+     */
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
     SecurityFilterChain saludSinSesion(HttpSecurity http) throws Exception {
