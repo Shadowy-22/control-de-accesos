@@ -5,18 +5,20 @@ import { Logo } from '../../shared/components/Logo';
 import { palette } from '../theme';
 import { usePantalla } from '../../shared/hooks/usePantalla';
 
-/** Lo que muestra el panel de presentación: qué hace el sistema, en tres líneas */
+// La app no tiene una página de inicio pública: estos textos son la presentación del sistema
+const RESUMEN = 'Quién entra a tu barrio privado, con qué documentación y a qué hora, en un solo lugar.';
 const PUNTOS = [
-  'Trabajadores con su documentación al día',
-  'Ingresos y egresos registrados en la garita',
+  'Las empresas registran a sus trabajadores y su documentación',
+  'Cada barrio decide qué empresas pueden entrar',
+  'La garita comprueba por DNI quién puede entrar y registra cada ingreso y egreso',
   'Cada barrio ve solo lo suyo',
 ];
 
 /**
  * Layout de las pantallas sin sesión (wireframes de login, activación de cuenta, registro y
  * recuperar contraseña): fondo gris claro y el contenido en una tarjeta blanca.
- * En escritorio, la tarjeta suma a la izquierda un panel de presentación con el logo, el nombre y qué hace el
- * sistema; en tablet y celular queda solo el formulario, con el logo arriba a la izquierda.
+ * En escritorio, la tarjeta suma a la izquierda un panel de presentación con el logo, el nombre y cómo funciona el
+ * sistema; en tablet y celular queda solo el formulario, con el logo y el resumen arriba.
  * El panel va solo en las pantallas de acceso (con `presentacion`): en el 404 o en la solicitud de perfil no aporta.
  */
 export function PublicLayout({ presentacion = false }: { presentacion?: boolean }) {
@@ -30,6 +32,9 @@ export function PublicLayout({ presentacion = false }: { presentacion?: boolean 
           <Logo size={40} />
           <Typography.Text strong style={{ fontSize: 18 }}>Control de Accesos</Typography.Text>
         </Flex>
+      )}
+      {presentacion && !esEscritorio && (
+        <Typography.Text style={{ marginTop: -8, marginBottom: 20 }}>{RESUMEN}</Typography.Text>
       )}
       {/* Centrada en la pantalla: el padding de abajo compensa el alto de la fila del logo */}
       <Flex justify="center" align="center" style={{ flex: 1, paddingBottom: esEscritorio ? 0 : 116 }}>
@@ -79,12 +84,12 @@ function PanelPresentacion() {
         </Typography.Text>
       </Flex>
       <Typography.Paragraph style={{ fontSize: 16, lineHeight: 1.5, color: palette.sidebarText, margin: 0 }}>
-        Quién entra a tu barrio privado, con qué documentación y a qué hora, en un solo lugar.
+        {RESUMEN}
       </Typography.Paragraph>
       <Flex vertical gap={14}>
         {PUNTOS.map((punto) => (
-          <Flex key={punto} align="center" gap={10}>
-            <CheckCircleOutlined style={{ color: palette.sidebarTextActive, fontSize: 16 }} />
+          <Flex key={punto} align="flex-start" gap={10}>
+            <CheckCircleOutlined style={{ color: palette.sidebarTextActive, fontSize: 16, marginTop: 3 }} />
             <Typography.Text style={{ color: palette.sidebarText, fontSize: 14 }}>{punto}</Typography.Text>
           </Flex>
         ))}

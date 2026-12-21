@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, DatePicker, Flex, Modal, Typography, Upload } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
+import { AvisoArchivosDemo } from '../../demo/AvisoArchivosDemo';
 
 export interface ModalCargarDocumentoProps {
   open: boolean;
@@ -65,6 +66,7 @@ export function ModalCargarDocumento({
       }
     >
       <Flex vertical gap={16} style={{ marginTop: 16 }}>
+        <AvisoArchivosDemo />
         {error && <Alert type="error" showIcon title={error} />}
 
         <div>

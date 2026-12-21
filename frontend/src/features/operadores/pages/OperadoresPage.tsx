@@ -11,6 +11,7 @@ import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { usePaginaValida, useParametrosUrl } from '../../../shared/hooks/useParametrosUrl';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { PATHS } from '../../../routes/paths';
+import { ES_DEMO } from '../../../shared/lib/demo';
 import { useOperadores, type EstadoOperador, type OperadorListado } from '../api/operadores';
 
 const TAMANO_PAGINA = 10;
@@ -77,7 +78,8 @@ export function OperadoresPage() {
   const menu = (operador: OperadorListado): MenuProps => ({
     items: [
       { key: 'editar', label: 'Editar' },
-      { key: 'password', label: 'Cambiar contraseña' },
+      // En la demo está desactivado para todos los Operadores (igual que BotonCambiarPassword)
+      ...(ES_DEMO ? [] : [{ key: 'password', label: 'Cambiar contraseña' }]),
     ],
     onClick: ({ key }) => {
       const id = String(operador.id);

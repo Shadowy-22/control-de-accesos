@@ -35,6 +35,7 @@ import { reglaNombre } from '../../../shared/lib/nombre';
 import { PATHS } from '../../../routes/paths';
 import { palette } from '../../../app/theme';
 import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
+import { AvisoArchivosDemo } from '../../demo/AvisoArchivosDemo';
 
 /**
  * US-25: Registrar trabajador.
@@ -290,6 +291,11 @@ export function TrabajadorNuevoPage() {
           </Form.Item>
 
           <Divider style={{ margin: '20px 0' }} />
+
+          <AvisoArchivosDemo
+            consecuencia="El trabajador se registra igual, pero sin documentación la garita no lo deja ingresar."
+            style={{ marginBottom: 20 }}
+          />
 
           {/* Foto de perfil (opcional) */}
           <Form.Item label="Foto de perfil">
