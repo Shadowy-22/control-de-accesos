@@ -12,9 +12,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class CuentasDemo {
 
     // Las de los botones y empresa@seed.test, la Empresa de los dos primeros DNI
-    private static final String EMAILS = "('admin@seed.test', 'operador@seed.test', 'guardia@seed.test', "
+    static final String EMAILS = "('admin@seed.test', 'operador@seed.test', 'guardia@seed.test', "
         + "'empresa.demo@seed.test', 'empresa@seed.test')";
-    private static final String DNIS = "('30444555', '30333444', '42000101')";
+    static final String DNIS = "('30444555', '30333444', '42000101')";
 
     private final JdbcTemplate jdbc;
 
