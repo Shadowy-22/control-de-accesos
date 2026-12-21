@@ -36,6 +36,7 @@ import { useCurrentUser } from '../../auth/api/useCurrentUser';
 import { BotonCambiarPassword } from '../../auth/components/BotonCambiarPassword';
 import { BotonCerrarSesion } from '../../auth/components/BotonCerrarSesion';
 import { Logo } from '../../../shared/components/Logo';
+import { ES_DEMO } from '../../../shared/lib/demo';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -443,6 +444,21 @@ export function GaritaPage() {
                   </Flex>
                 </Form>
               </GaritaCard>
+
+              {ES_DEMO && (
+                <Alert
+                  type="info"
+                  showIcon
+                  title="Demo: los datos son inventados. Probá con estos DNI"
+                  description={
+                    <>
+                      <div>30444555: documentación al día</div>
+                      <div>30333444: ART vencida</div>
+                      <div>42000101: trabaja para varias empresas</div>
+                    </>
+                  }
+                />
+              )}
 
               {/* US-07 */}
               <BotonCambiarPassword forma="boton" />

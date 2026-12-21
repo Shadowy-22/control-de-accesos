@@ -1,6 +1,7 @@
 import { Flex, Spin } from 'antd';
 import { Navigate, Outlet } from 'react-router';
 import { useCurrentUserQuery } from '../features/auth/api/useCurrentUser';
+import { AvisoDespertando } from '../features/demo/AvisoDespertando';
 import { useMiSolicitud } from '../features/perfiles/api/perfiles';
 import { useAuthToken } from '../shared/lib/authToken';
 import { pantallaInicial } from './pantallaInicial';
@@ -9,8 +10,9 @@ import type { Rol } from '../shared/types/rol';
 
 function Cargando() {
   return (
-    <Flex justify="center" align="center" style={{ minHeight: '100vh' }}>
+    <Flex vertical justify="center" align="center" gap={24} style={{ minHeight: '100vh', padding: 24 }}>
       <Spin size="large" />
+      <AvisoDespertando />
     </Flex>
   );
 }
