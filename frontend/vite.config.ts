@@ -1,5 +1,24 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+
+// Vista previa del link de la demo al compartirlo (LinkedIn, WhatsApp). Va en el HTML porque esos sitios no ejecutan
+// JavaScript, y la imagen necesita la dirección completa.
+const DEMO_URL = 'https://control-de-accesos-demo.vercel.app'
+const vistaPreviaDemo: Plugin = {
+  name: 'vista-previa-demo',
+  transformIndexHtml: () =>
+    Object.entries({
+      'og:type': 'website',
+      'og:url': DEMO_URL,
+      'og:title': 'Control de Accesos: demo',
+      'og:description':
+        'Sistema de control de accesos para barrios privados. Entrá con un clic como empresa, administrador, operador o guardia.',
+      'og:image': `${DEMO_URL}/vista-previa.png`,
+      'og:image:width': '1200',
+      'og:image:height': '630',
+      'og:locale': 'es_AR',
+    }).map(([property, content]) => ({ tag: 'meta', attrs: { property, content }, injectTo: 'head' })),
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -14,7 +33,7 @@ export default defineConfig(({ mode }) => {
   const puerto = Number(env.FRONTEND_PORT || 5173)
 
   return {
-    plugins: [react()],
+    plugins: [react(), env.VITE_DEMO === 'true' && vistaPreviaDemo],
     server: { port: puerto, proxy: { '/api': backend } },
     preview: { port: puerto, proxy: { '/api': backend } },
     build: {
