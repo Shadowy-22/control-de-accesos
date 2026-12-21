@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# Backend del modo demo en Render, plan gratuito (docs/GUIA-TECNICA.md, "Modo demo"). No afecta a los demás ambientes.
+services:
+  - type: web
+    name: control-de-accesos-demo # La dirección pública sale de este nombre: si cambia, cambiarla en frontend/vercel.json
+    runtime: docker
+    plan: free
+    region: virginia # La misma que la base (Neon: AWS US East 1). Con la base lejos, cada consulta tarda mucho más
+    branch: main
+    rootDir: backend
+    # Sin healthCheckPath a propósito: alcanza con que el puerto responda. Con una dirección, Render reiniciaría la app
+    # en un pico de visitas, y volver a arrancar tarda un par de minutos.
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: JWT_SECRET
+        generateValue: true
+      # Java en 512 MB de memoria y una fracción de CPU
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx200m -Xss512k -XX:+UseSerialGC -XX:ReservedCodeCacheSize=64m -XX:TieredStopAtLevel=1
+      # Estas cuatro las pide Render al crear el servicio
+      - key: SPRING_DATASOURCE_URL # jdbc:postgresql://HOST/neondb?sslmode=require&channelBinding=require
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS # La dirección de Vercel, sin barra al final: https://....vercel.app
+        sync: false

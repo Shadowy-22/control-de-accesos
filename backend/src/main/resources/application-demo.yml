@@ -1,0 +1,34 @@
+# Modo demo: la app publicada en internet con cuentas compartidas (paquete demo).
+# SPRING_PROFILES_ACTIVE=demo activa también prod (sin Swagger, con credenciales propias) y seed (datos de prueba): el
+# grupo está en application.yml.
+spring:
+  datasource:
+    hikari:
+      # Sin visitas no queda ninguna conexión abierta: Neon (la base gratuita) se apaga sola y no gasta horas del mes
+      minimum-idle: 0
+      idle-timeout: 60000
+
+  flyway:
+    # El reinicio borra la base y la vuelve a cargar. DatosDemo se niega si la base no tiene los datos de prueba.
+    clean-disabled: false
+    # Todas las migraciones juntas, en una sola transacción: si la carga se corta, la base queda vacía y no a medias
+    group: true
+
+  # Límites para la poca memoria de un servidor gratuito (512 MB):
+  # - Ningún pedido de la app se acerca a 64 KB de JSON. Sin tope, unos pocos pedidos gigantes agotan la memoria.
+  # - Subir archivos está bloqueado (BloqueosDemoInterceptor): tampoco se gasta en leerlos.
+  jackson:
+    factory:
+      constraints:
+        read:
+          max-document-length: 65536
+  servlet:
+    multipart:
+      enabled: false
+
+app:
+  demo:
+    # Todos los días a las 5 de la mañana, en la zona de ZONA_HORARIA
+    reinicio-cron: ${DEMO_REINICIO_CRON:0 0 5 * * *}
+    # Contraseñas que se comprueban o se crean por minuto, entre todos. La de las cuentas de prueba no cuenta.
+    contrasenas-por-minuto: ${DEMO_CONTRASENAS_POR_MINUTO:30}

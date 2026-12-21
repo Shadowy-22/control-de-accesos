@@ -11,6 +11,9 @@ spring:
 
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+    # Modo demo (paquete demo): producción con los datos de prueba
+    group:
+      demo: prod, seed
 
   datasource:
     # Sin valores por defecto: las credenciales y direcciones salen siempre de las variables de entorno

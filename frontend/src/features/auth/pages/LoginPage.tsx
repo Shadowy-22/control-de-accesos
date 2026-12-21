@@ -14,6 +14,8 @@ import { MI_SOLICITUD_KEY } from '../../perfiles/api/perfiles';
 import type { CuentaCreadaState } from './ActivacionPage';
 import type { PasswordRestablecidaState } from './RestablecerPasswordPage';
 import { recortarEmail } from '../../../shared/lib/email';
+import { ES_DEMO } from '../../../shared/lib/demo';
+import { AccesosDemo } from '../../demo/AccesosDemo';
 
 /**
  * US-04: inicio de sesión (wireframe "Bienvenido"). Una sola pantalla para escritorio y celular: el formulario
@@ -26,6 +28,7 @@ export function LoginPage() {
   // Se lee al entrar y se olvida: si recarga el login, el aviso ya no aparece
   const [avisoSesion] = useState(authToken.avisoLogin);
   useEffect(() => authToken.olvidarAvisoLogin(), []);
+  const [formularioAbierto, setFormularioAbierto] = useState(!ES_DEMO);
   const estado = useLocation().state as (CuentaCreadaState & PasswordRestablecidaState) | null;
   const cuentaCreada = estado?.cuentaCreada;
   const passwordRestablecida = estado?.passwordRestablecida;
@@ -83,50 +86,65 @@ export function LoginPage() {
         <Alert type="error" showIcon title={getErrorMessage(login.error)} style={{ marginBottom: 24 }} />
       )}
 
-      <Form
-        layout="vertical"
-        size="large"
-        initialValues={{ email: cuentaCreada }}
-        // Sin "*": en un login es obvio que los dos campos son obligatorios
-        requiredMark={false}
-        onFinish={onFinish}
-        onValuesChange={() => login.isError && login.reset()}
-      >
-        <Form.Item
-          label="Email"
-          name="email"
-          normalize={recortarEmail}
-          rules={[
-            { required: true, message: 'El email es obligatorio' },
-            { type: 'email', message: 'Ingresá un email válido' },
-          ]}
+      {ES_DEMO && (
+        <AccesosDemo
+          onEntrar={onFinish}
+          entrandoCon={login.isPending ? login.variables.email : undefined}
+          formularioAbierto={formularioAbierto}
+          onAbrirFormulario={() => setFormularioAbierto(true)}
+        />
+      )}
+
+      {formularioAbierto && (
+        <Form
+          layout="vertical"
+          size="large"
+          initialValues={{ email: cuentaCreada }}
+          // Sin "*": en un login es obvio que los dos campos son obligatorios
+          requiredMark={false}
+          onFinish={onFinish}
+          onValuesChange={() => login.isError && login.reset()}
         >
-          <Input placeholder="Ingresá tu email" autoComplete="username" inputMode="email" maxLength={255} />
-        </Form.Item>
+          <Form.Item
+            label="Email"
+            name="email"
+            normalize={recortarEmail}
+            rules={[
+              { required: true, message: 'El email es obligatorio' },
+              { type: 'email', message: 'Ingresá un email válido' },
+            ]}
+          >
+            <Input placeholder="Ingresá tu email" autoComplete="username" inputMode="email" maxLength={255} />
+          </Form.Item>
 
-        <Form.Item
-          label="Contraseña"
-          name="password"
-          rules={[{ required: true, message: 'La contraseña es obligatoria' }]}
-          style={{ marginBottom: 8 }}
-        >
-          <Input.Password placeholder="Ingresá tu contraseña" autoComplete="current-password" maxLength={72} />
-        </Form.Item>
+          <Form.Item
+            label="Contraseña"
+            name="password"
+            rules={[{ required: true, message: 'La contraseña es obligatoria' }]}
+            style={{ marginBottom: ES_DEMO ? 24 : 8 }}
+          >
+            <Input.Password placeholder="Ingresá tu contraseña" autoComplete="current-password" maxLength={72} />
+          </Form.Item>
 
-        <Flex justify="flex-end" style={{ marginBottom: 24 }}>
-          <Link to={PATHS.recuperarPassword}>¿Olvidaste tu contraseña?</Link>
-        </Flex>
+          {!ES_DEMO && (
+            <Flex justify="flex-end" style={{ marginBottom: 24 }}>
+              <Link to={PATHS.recuperarPassword}>¿Olvidaste tu contraseña?</Link>
+            </Flex>
+          )}
 
-        <Button type="primary" htmlType="submit" block loading={login.isPending}>
-          Ingresar
-        </Button>
-      </Form>
+          <Button type="primary" htmlType="submit" block loading={login.isPending}>
+            Ingresar
+          </Button>
+        </Form>
+      )}
 
       {/* Solo Empresas y Monotributistas se registran solos (RF-08); Operadores y Guardias los crea otro */}
-      <Flex vertical align="center" gap={4} style={{ marginTop: 16 }}>
-        <Typography.Text type="secondary">¿No tenés cuenta?</Typography.Text>
-        <Link to={PATHS.registro}>Registrate como empresa o monotributista</Link>
-      </Flex>
+      {!ES_DEMO && (
+        <Flex vertical align="center" gap={4} style={{ marginTop: 16 }}>
+          <Typography.Text type="secondary">¿No tenés cuenta?</Typography.Text>
+          <Link to={PATHS.registro}>Registrate como empresa o monotributista</Link>
+        </Flex>
+      )}
     </Flex>
   );
 }
