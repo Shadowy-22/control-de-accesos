@@ -450,7 +450,8 @@ export function GaritaPage() {
                 <Alert
                   type="info"
                   showIcon
-                  title="Para probar, buscá uno de estos DNI"
+                  style={{ padding: '16px 12px' }}
+                  title="Probá con uno de estos DNI"
                   description={
                     <>
                       <div>30444555: documentación al día</div>

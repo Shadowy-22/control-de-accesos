@@ -17,31 +17,29 @@ const PUNTOS = [
 /**
  * Layout de las pantallas sin sesión (wireframes de login, activación de cuenta, registro y
  * recuperar contraseña): fondo gris claro y el contenido en una tarjeta blanca.
- * En escritorio, la tarjeta suma a la izquierda un panel de presentación con el logo, el nombre y cómo funciona el
- * sistema; en tablet y celular queda solo el formulario, con el logo y el resumen arriba.
- * El panel va solo en las pantallas de acceso (con `presentacion`): en el 404 o en la solicitud de perfil no aporta.
+ * En las pantallas de acceso (con `presentacion`), la tarjeta suma un panel con el logo, el nombre y qué hace el
+ * sistema: en escritorio, a la izquierda; en tablet y celular, arriba y más corto. En el 404 o en la solicitud de
+ * perfil no aporta: queda solo el logo, fuera de la tarjeta.
  */
 export function PublicLayout({ presentacion = false }: { presentacion?: boolean }) {
-  const { esCelular, esEscritorio: escritorio } = usePantalla();
-  const esEscritorio = escritorio && presentacion;
+  const { esCelular, esEscritorio } = usePantalla();
+  const panelAlCostado = presentacion && esEscritorio;
 
   return (
     <Flex vertical style={{ minHeight: '100vh', background: palette.background, padding: '24px 16px' }}>
-      {!esEscritorio && (
+      {!presentacion && (
         <Flex align="center" gap={12} style={{ marginBottom: 24 }}>
           <Logo size={40} />
           <Typography.Text strong style={{ fontSize: 18 }}>Control de Accesos</Typography.Text>
         </Flex>
       )}
-      {presentacion && !esEscritorio && (
-        <Typography.Text style={{ marginTop: -8, marginBottom: 20 }}>{RESUMEN}</Typography.Text>
-      )}
       {/* Centrada en la pantalla: el padding de abajo compensa el alto de la fila del logo */}
-      <Flex justify="center" align="center" style={{ flex: 1, paddingBottom: esEscritorio ? 0 : 116 }}>
+      <Flex justify="center" align="center" style={{ flex: 1, paddingBottom: presentacion ? 0 : 116 }}>
         <Flex
+          vertical={!panelAlCostado}
           style={{
             width: '100%',
-            maxWidth: esEscritorio ? 1080 : 720,
+            maxWidth: panelAlCostado ? 1080 : 720,
             // T-07: sin esto, un contenido ancho estira la tarjeta más allá de la pantalla del celular
             minWidth: 0,
             background: palette.surface,
@@ -50,10 +48,12 @@ export function PublicLayout({ presentacion = false }: { presentacion?: boolean 
             overflow: 'hidden',
           }}
         >
-          {esEscritorio && <PanelPresentacion />}
+          {presentacion && <PanelPresentacion alCostado={panelAlCostado} esCelular={esCelular} />}
           <div
             style={{
-              flex: 1,
+              flex: panelAlCostado ? 1 : undefined,
+              width: panelAlCostado ? undefined : '100%',
+              boxSizing: 'border-box',
               minWidth: 0,
               // T-07: en el celular, menos margen interno para que el formulario tenga más lugar
               padding: esCelular ? '32px 16px' : '48px 24px',
@@ -68,8 +68,24 @@ export function PublicLayout({ presentacion = false }: { presentacion?: boolean 
   );
 }
 
-/** Columna oscura, con los colores de la barra lateral: lo primero que se ve al abrir la app */
-function PanelPresentacion() {
+/**
+ * Panel oscuro, con los colores de la barra lateral: lo primero que se ve al abrir la app. Arriba de la tarjeta va sin
+ * los puntos, para que el formulario quede a la vista.
+ */
+function PanelPresentacion({ alCostado, esCelular }: { alCostado: boolean; esCelular: boolean }) {
+  if (!alCostado) {
+    return (
+      <Flex vertical gap={12} style={{ padding: esCelular ? '20px 16px' : '24px', background: palette.sidebar }}>
+        <Flex align="center" gap={12}>
+          <Logo size={36} sobreOscuro />
+          <Typography.Text strong style={{ fontSize: 18, color: palette.sidebarTextActive }}>
+            Control de Accesos
+          </Typography.Text>
+        </Flex>
+        <Typography.Text style={{ color: palette.sidebarText }}>{RESUMEN}</Typography.Text>
+      </Flex>
+    );
+  }
   return (
     <Flex
       vertical

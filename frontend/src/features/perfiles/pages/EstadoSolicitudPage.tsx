@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { BotonCambiarPassword } from '../../auth/components/BotonCambiarPassword';
 import { BotonCerrarSesion } from '../../auth/components/BotonCerrarSesion';
 import { useMiSolicitud } from '../api/perfiles';
-import { Logo } from '../../../shared/components/Logo';
+import { usePantalla } from '../../../shared/hooks/usePantalla';
 import { palette } from '../../../app/theme';
 import { PATHS } from '../../../routes/paths';
 
@@ -16,37 +16,35 @@ import { PATHS } from '../../../routes/paths';
 export function EstadoSolicitudPage() {
   const navigate = useNavigate();
   const { data: perfil } = useMiSolicitud();
+  const { esCelular } = usePantalla();
   const rechazada = perfil?.estado === 'RECHAZADO';
+  // Todavía no tiene rol: se muestra con cuál se registró y a nombre de quién
+  const tipo = perfil && (perfil.tipo === 'EMPRESA' ? 'Empresa' : 'Monotributista');
+  const nombre = perfil?.razonSocial ?? [perfil?.nombre, perfil?.apellido].filter(Boolean).join(' ');
 
   return (
-    // Márgenes negativos: el encabezado y el pie ocupan todo el ancho de la tarjeta del PublicLayout
-    <Flex vertical style={{ margin: '-48px -24px' }}>
+    // Márgenes negativos, iguales al padding del PublicLayout: el encabezado y el pie ocupan todo el ancho de la tarjeta
+    <Flex vertical style={{ margin: esCelular ? '-32px -16px' : '-48px -24px' }}>
       <Flex
-        align="center"
-        gap={12}
+        vertical
         style={{
-          padding: '16px 24px',
+          padding: esCelular ? '16px' : '16px 24px',
           background: palette.tableHeader,
           borderBottom: `1px solid ${palette.borderSoft}`,
           borderRadius: '8px 8px 0 0',
         }}
       >
-        <Logo size={28} />
-        <Flex vertical style={{ flex: 1, minWidth: 0 }}>
-          <Typography.Text strong style={{ fontSize: 16 }}>
-            Portal de gestión de contratistas
-          </Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-            Estado de cuenta y solicitud
-          </Typography.Text>
-        </Flex>
+        <Typography.Text strong style={{ fontSize: 16 }}>
+          {tipo ? `Solicitud de ${tipo}` : 'Tu solicitud'}
+        </Typography.Text>
+        {nombre && <Typography.Text type="secondary">{nombre}</Typography.Text>}
       </Flex>
 
       <Flex
         vertical
         align="center"
         style={{
-          margin: '32px 24px',
+          margin: esCelular ? '24px 16px' : '32px 24px',
           padding: '40px 24px',
           textAlign: 'center',
           background: palette.background,
@@ -58,7 +56,7 @@ export function EstadoSolicitudPage() {
           <>
             <ExclamationCircleOutlined style={{ fontSize: 56, color: palette.error, marginBottom: 20 }} />
             <Typography.Title level={3} style={{ marginBottom: 12 }}>
-              Su solicitud ha sido rechazada
+              Tu solicitud fue rechazada
             </Typography.Title>
             {perfil?.motivoRechazo && (
               <Typography.Paragraph style={{ fontSize: 15, maxWidth: 520, marginBottom: 0 }}>
