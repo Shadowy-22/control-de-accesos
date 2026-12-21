@@ -37,6 +37,7 @@ import { BotonCambiarPassword } from '../../auth/components/BotonCambiarPassword
 import { BotonCerrarSesion } from '../../auth/components/BotonCerrarSesion';
 import { Logo } from '../../../shared/components/Logo';
 import { ES_DEMO } from '../../../shared/lib/demo';
+import { CambiarDeRol } from '../../demo/CambiarDeRol';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -449,12 +450,13 @@ export function GaritaPage() {
                 <Alert
                   type="info"
                   showIcon
-                  title="Demo: los datos son inventados. Probá con estos DNI"
+                  title="Para probar, buscá uno de estos DNI"
                   description={
                     <>
                       <div>30444555: documentación al día</div>
                       <div>30333444: ART vencida</div>
                       <div>42000101: trabaja para varias empresas</div>
+                      <div style={{ marginTop: 8 }}>Los datos son inventados. <CambiarDeRol /></div>
                     </>
                   }
                 />

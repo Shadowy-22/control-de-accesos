@@ -4,6 +4,7 @@ import { UploadOutlined } from '@ant-design/icons';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useLogout } from '../../auth/api/session';
 import { BotonCambiarPassword } from '../../auth/components/BotonCambiarPassword';
+import { AvisoArchivosDemo } from '../../demo/AvisoArchivosDemo';
 import { BotonCerrarSesion } from '../../auth/components/BotonCerrarSesion';
 import { useMiSolicitud, useReenviarSolicitud, useSolicitarPerfil } from '../api/perfiles';
 import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
@@ -205,6 +206,11 @@ export function SolicitarPerfilPage({ correccion = false }: { correccion?: boole
       <Typography.Title level={2} style={{ marginTop: 0, marginBottom: 28, textAlign: 'center' }}>
         {esEmpresa ? 'Datos de Empresa' : 'Datos de Monotributista'}
       </Typography.Title>
+
+      <AvisoArchivosDemo
+        consecuencia="Por eso esta solicitud no se puede enviar."
+        style={{ marginBottom: 20 }}
+      />
 
       {/* US-09: el motivo a la vista mientras corrige */}
       {corrigiendo && perfilExistente?.motivoRechazo && (

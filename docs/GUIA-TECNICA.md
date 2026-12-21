@@ -111,7 +111,7 @@ ellas el sistema funciona igual que siempre:
 | Dónde | Variable | Qué hace |
 |---|---|---|
 | Backend | `SPRING_PROFILES_ACTIVE=demo` | Activa `prod` y `seed`, los bloqueos y el reinicio de los datos (paquete `demo`) |
-| Frontend, al compilar | `VITE_DEMO=true` | Botones para entrar con cada rol y avisos de que los datos son inventados |
+| Frontend, al compilar | `VITE_DEMO=true` | Botones para entrar con cada rol, avisos de que los datos son inventados y vista previa del link al compartirlo |
 
 - **Bloqueado para todos** (403 `NO_DISPONIBLE_EN_DEMO`): registro, recuperar y cambiar contraseñas, y subir o eliminar
   archivos.
