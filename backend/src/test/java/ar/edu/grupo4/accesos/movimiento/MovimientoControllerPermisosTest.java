@@ -162,12 +162,12 @@ class MovimientoControllerPermisosTest {
     }
 
     @Test
-    @DisplayName("US-36: no se puede ordenar el historial por ?sort= (se rechaza con ORDEN_INVALIDO)")
+    @DisplayName("US-36: no se puede ordenar el historial por un campo cualquiera (ORDEN_INVALIDO)")
     void sortSeRechaza() {
         sesionCon("OPERADOR");
         when(usuarioActual.barrioId()).thenReturn(1L);
 
-        Pageable conSort = PageRequest.of(0, 10, Sort.by("trabajadorDni"));
+        Pageable conSort = PageRequest.of(0, 10, Sort.by("trabajador.perfilId"));
 
         assertThatThrownBy(() -> controller.consultarHistorial(null, null, null, null, conSort))
             .isInstanceOf(BusinessException.class)

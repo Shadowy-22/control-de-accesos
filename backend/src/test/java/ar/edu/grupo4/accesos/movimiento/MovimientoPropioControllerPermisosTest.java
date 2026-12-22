@@ -114,10 +114,10 @@ class MovimientoPropioControllerPermisosTest {
     void empresaListaSusBarrios() {
         sesionCon("EMPRESA");
         when(usuarioActual.perfilIdAprobado()).thenReturn(5L);
-        List<BarrioFiltroResponse> barrios = List.of(new BarrioFiltroResponse(1L, "Barrio Los Álamos"));
-        when(service.listarBarriosHabilitados(5L)).thenReturn(barrios);
+        List<BarrioFiltroResponse> barrios = List.of(new BarrioFiltroResponse(1L, "Barrio Los Álamos", true, true));
+        when(service.listarBarriosDelHistorial(5L)).thenReturn(barrios);
 
-        assertThat(controller.listarBarriosHabilitados()).isEqualTo(barrios);
+        assertThat(controller.listarBarriosDelHistorial()).isEqualTo(barrios);
     }
 
     @Test
@@ -140,7 +140,7 @@ class MovimientoPropioControllerPermisosTest {
     void sinTokenDaErrorAutenticacion() {
         assertThatThrownBy(() -> controller.consultarHistorialPropio(null, null, null, null, PageRequest.of(0, 10)))
             .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
-        assertThatThrownBy(() -> controller.listarBarriosHabilitados())
+        assertThatThrownBy(() -> controller.listarBarriosDelHistorial())
             .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
 
         verifyNoInteractions(service);
@@ -154,7 +154,7 @@ class MovimientoPropioControllerPermisosTest {
 
         assertThatThrownBy(() -> controller.consultarHistorialPropio(null, null, null, null, PageRequest.of(0, 10)))
             .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> controller.listarBarriosHabilitados())
+        assertThatThrownBy(() -> controller.listarBarriosDelHistorial())
             .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(service);
@@ -162,12 +162,12 @@ class MovimientoPropioControllerPermisosTest {
     }
 
     @Test
-    @DisplayName("US-31/46: no se puede ordenar el historial por ?sort= (se rechaza con ORDEN_INVALIDO)")
+    @DisplayName("US-31/46: no se puede ordenar el historial por un campo cualquiera (ORDEN_INVALIDO)")
     void sortSeRechaza() {
         sesionCon("EMPRESA");
         when(usuarioActual.perfilIdAprobado()).thenReturn(5L);
 
-        Pageable conSort = PageRequest.of(0, 10, Sort.by("trabajadorDni"));
+        Pageable conSort = PageRequest.of(0, 10, Sort.by("trabajador.perfilId"));
 
         assertThatThrownBy(() -> controller.consultarHistorialPropio(null, null, null, null, conSort))
             .isInstanceOf(BusinessException.class)

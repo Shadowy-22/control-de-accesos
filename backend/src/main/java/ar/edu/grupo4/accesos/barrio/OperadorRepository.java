@@ -1,10 +1,16 @@
 package ar.edu.grupo4.accesos.barrio;
 
+import ar.edu.grupo4.accesos.common.paging.OrdenListado;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 
 
 public interface OperadorRepository extends JpaRepository<Operador, Long> {
@@ -48,21 +54,35 @@ public interface OperadorRepository extends JpaRepository<Operador, Long> {
                OR LOWER(u.email) LIKE CONCAT('%', CAST(:q AS text), '%'))
         """;
 
+    /** Campos de ?sort= del listado. El nombre ordena como se ve en la pantalla: "Nombre Apellido". */
+    OrdenListado ORDEN_LISTADO = new OrdenListado(
+        Map.of(
+            "nombre", List.of("LOWER(o.nombre)", "LOWER(o.apellido)"),
+            "email", List.of("LOWER(u.email)"),
+            "barrio", List.of("LOWER(b.nombre)")),
+        Sort.Order.asc("nombre"), "o.usuario_id");
+
     /**
      * US-15: listado paginado de Operadores para el Administrador, con el barrio a cargo, filtrado por estado
      * (DISPONIBLE: sin barrio; OCUPADO: con barrio) y por un texto que se busca en nombre, apellido o email, sin
      * distinguir mayúsculas ni tildes.
      * El texto llega con los comodines de LIKE ya escapados (la barra invertida es el escape por defecto de
-     * PostgreSQL). Orden alfabético por apellido y nombre; el id desempata para que la paginación no repita ni
-     * saltee filas (RNF-08).
+     * PostgreSQL). El orden viaja en el Pageable (ORDEN_LISTADO): por defecto alfabético, con el id de desempate
+     * para que la paginación no repita ni saltee filas (RNF-08).
      */
     @Query(nativeQuery = true,
         value = """
             SELECT o.usuario_id AS "id", o.nombre AS "nombre", o.apellido AS "apellido", u.email AS "email",
                    o.telefono AS "telefono", b.id AS "barrioId", b.nombre AS "barrioNombre"
-            """ + LISTADO_DESDE + """
-            ORDER BY LOWER(o.apellido), LOWER(o.nombre), o.usuario_id
-            """,
+            """ + LISTADO_DESDE,
         countQuery = "SELECT COUNT(*) " + LISTADO_DESDE)
     Page<OperadorListado> listarConFiltros(@Param("estado") String estado, @Param("q") String q, Pageable pageable);
+
+    /** Operadores con su email, por id de usuario, en una sola consulta. */
+    @Query("""
+        select o.usuarioId as id, o.nombre as nombre, o.apellido as apellido, u.email as email, o.telefono as telefono
+        from Operador o join Usuario u on u.id = o.usuarioId
+        where o.usuarioId in :ids
+        """)
+    List<OperadorConEmail> buscarConEmail(@Param("ids") Collection<Long> ids);
 }

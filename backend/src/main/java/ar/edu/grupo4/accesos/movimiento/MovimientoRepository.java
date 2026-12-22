@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.movimiento;
 
+import ar.edu.grupo4.accesos.common.paging.OrdenListado;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.BarrioFiltroResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.EntidadFiltroResponse;
@@ -9,6 +10,7 @@ import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioFiltros;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -16,11 +18,25 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /** Acceso a datos de los movimientos (ingresos y egresos). Solo inserción: nunca se modifica ni se borra (RN-06). */
 @Repository
 @RequiredArgsConstructor
 public class MovimientoRepository {
+
+    // Campos de ?sort= de cada historial. Sin ?sort=, del más reciente al más antiguo
+    private static final List<String> FECHA = List.of("m.fecha_hora");
+    private static final List<String> TRABAJADOR = List.of("LOWER(t.nombre)", "LOWER(t.apellido)");
+    // Es texto: completado con ceros ordena como número (uno de 7 dígitos va antes que uno de 8)
+    private static final List<String> DNI = List.of("LPAD(t.dni, 10, '0')");
+    static final OrdenListado ORDEN_DEL_BARRIO = new OrdenListado(
+        Map.of("fechaHora", FECHA, "trabajador", TRABAJADOR, "dni", DNI,
+            "entidad", List.of("LOWER(COALESCE(p.razon_social, p.nombre || ' ' || p.apellido))")),
+        Sort.Order.desc("fechaHora"), "m.id");
+    static final OrdenListado ORDEN_PROPIO = new OrdenListado(
+        Map.of("fechaHora", FECHA, "trabajador", TRABAJADOR, "dni", DNI, "barrio", List.of("LOWER(b.nombre)")),
+        Sort.Order.desc("fechaHora"), "m.id");
 
     private final JdbcTemplate jdbc;
 
@@ -65,7 +81,7 @@ public class MovimientoRepository {
 
     /**
      * US-36: Consulta paginada del historial de accesos del barrio con filtros opcionales (fechas, DNI, empresa).
-     * Ordenado cronológicamente descendente (del más reciente al más antiguo).
+     * Del más reciente al más antiguo si no se pide otro orden.
      */
     public PageResponse<MovimientoHistorialResponse> consultarHistorial(Long barrioId, MovimientoFiltros filtros, Pageable pageable) {
         StringBuilder where = new StringBuilder(" WHERE m.barrio_id = ? ");
@@ -108,10 +124,7 @@ public class MovimientoRepository {
             FROM movimiento m
             JOIN trabajador t ON t.id = m.trabajador_id
             JOIN perfil p ON p.id = t.perfil_id
-            """ + where + """
-            ORDER BY m.fecha_hora DESC, m.id DESC
-            LIMIT ? OFFSET ?
-            """;
+            """ + where + " ORDER BY " + ORDEN_DEL_BARRIO.sql(pageable) + " LIMIT ? OFFSET ?";
 
         List<Object> queryParams = new ArrayList<>(params);
         queryParams.add(pageable.getPageSize());
@@ -185,7 +198,7 @@ public class MovimientoRepository {
     /**
      * US-31 y US-46: Consulta paginada del historial de accesos propio de una Empresa o Monotributista.
      * Solo devuelve movimientos de trabajadores pertenecientes a su perfil (aislamiento RI-02).
-     * Ordenado cronológicamente descendente (del más reciente al más antiguo).
+     * Del más reciente al más antiguo si no se pide otro orden.
      */
     public PageResponse<MovimientoPropioResponse> consultarHistorialPropio(Long perfilId, MovimientoPropioFiltros filtros, Pageable pageable) {
         StringBuilder where = new StringBuilder(" WHERE t.perfil_id = ? ");
@@ -227,10 +240,7 @@ public class MovimientoRepository {
             FROM movimiento m
             JOIN trabajador t ON t.id = m.trabajador_id
             JOIN barrio b ON b.id = m.barrio_id
-            """ + where + """
-            ORDER BY m.fecha_hora DESC, m.id DESC
-            LIMIT ? OFFSET ?
-            """;
+            """ + where + " ORDER BY " + ORDEN_PROPIO.sql(pageable) + " LIMIT ? OFFSET ?";
 
         List<Object> queryParams = new ArrayList<>(params);
         queryParams.add(pageable.getPageSize());
@@ -252,19 +262,26 @@ public class MovimientoRepository {
     }
 
     /**
-     * US-31: Barrios donde la Empresa está habilitada para poblar el dropdown de filtro.
+     * US-31: barrios para el filtro del historial propio: donde está habilitado hoy y donde tuvo algún acceso, aunque
+     * después el barrio se haya desactivado o el Operador lo haya deshabilitado (sus accesos siguen en el historial).
      */
-    public List<BarrioFiltroResponse> listarBarriosHabilitados(Long perfilId) {
+    public List<BarrioFiltroResponse> listarBarriosDelHistorial(Long perfilId) {
         String sql = """
-            SELECT DISTINCT b.id, b.nombre
+            SELECT b.id, b.nombre, b.estado = 'ACTIVO' AS activo, hb.perfil_id IS NOT NULL AS habilitado
             FROM barrio b
-            JOIN habilitacion_barrio hb ON hb.barrio_id = b.id
-            WHERE hb.perfil_id = ?
-            ORDER BY b.nombre
+            LEFT JOIN habilitacion_barrio hb ON hb.barrio_id = b.id AND hb.perfil_id = ?
+            WHERE hb.perfil_id IS NOT NULL
+               OR EXISTS (
+                    SELECT 1 FROM trabajador t
+                    JOIN movimiento m ON m.trabajador_id = t.id
+                    WHERE t.perfil_id = ? AND m.barrio_id = b.id)
+            ORDER BY LOWER(b.nombre), b.id
             """;
         return jdbc.query(sql, (rs, rowNum) -> new BarrioFiltroResponse(
                 rs.getLong("id"),
-                rs.getString("nombre")
-        ), perfilId);
+                rs.getString("nombre"),
+                rs.getBoolean("activo"),
+                rs.getBoolean("habilitado")
+        ), perfilId, perfilId);
     }
 }

@@ -1,8 +1,10 @@
 package ar.edu.grupo4.accesos.perfil;
 
+import ar.edu.grupo4.accesos.common.paging.OrdenListado;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -13,10 +15,25 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
 public interface PerfilRepository extends JpaRepository<Perfil, Long> {
+
+    /** Campos de ?sort= del listado del Administrador (US-18). El nombre es la razón social o nombre y apellido. */
+    OrdenListado ORDEN_LISTADO = new OrdenListado(
+        Map.of(
+            "nombre", List.of("LOWER(COALESCE(p.razonSocial, p.nombre))", "LOWER(COALESCE(p.apellido, ''))"),
+            "cuitCuil", List.of("p.cuitCuil")),
+        Sort.Order.asc("nombre"), "p.id");
+
+    /** Lo mismo para el listado del Operador (US-33), que es una consulta nativa: usa los nombres de las columnas. */
+    OrdenListado ORDEN_APROBADOS = new OrdenListado(
+        Map.of(
+            "nombre", List.of("LOWER(COALESCE(p.razon_social, p.nombre))", "LOWER(COALESCE(p.apellido, ''))"),
+            "cuitCuil", List.of("p.cuit_cuil")),
+        Sort.Order.asc("nombre"), "p.id");
 
     /**
      * US-35: filtro común del listado del Operador y de su conteo, escrito una sola vez para que no se desfasen.
@@ -28,6 +45,9 @@ public interface PerfilRepository extends JpaRepository<Perfil, Long> {
           AND (CAST(:condicion AS VARCHAR) IS NULL
                OR (CAST(:condicion AS VARCHAR) = 'HABILITADO') = EXISTS (
                    SELECT 1 FROM habilitacion_barrio hb WHERE hb.perfil_id = p.id AND hb.barrio_id = :barrioId))
+          AND (CAST(:q AS VARCHAR) IS NULL
+               OR TRANSLATE(LOWER(CONCAT_WS(' ', p.razon_social, p.nombre, p.apellido, p.nombre, p.cuit_cuil)),
+                            'áéíóúüñàèìòù', 'aeiouunaeiou') LIKE CONCAT('%', CAST(:q AS VARCHAR), '%'))
         """;
 
     Optional<Perfil> findByUsuarioId(Long usuarioId);
@@ -54,8 +74,8 @@ public interface PerfilRepository extends JpaRepository<Perfil, Long> {
     /**
      * US-18: Listado paginado de perfiles (Empresas y Monotributistas) para el Administrador.
      * Carga el usuario asociado para evitar consultas adicionales al mapear email e id de usuario.
-     * Orden alfabético por razón social o nombre y apellido; el id desempata nombres iguales para que la paginación
-     * no repita ni saltee filas (US-33).
+     * El orden viaja en el Pageable (ORDEN_LISTADO), con el id de desempate para que la paginación no repita ni
+     * saltee filas (US-33).
      */
     @EntityGraph(attributePaths = "usuario")
     @Query("""
@@ -70,7 +90,6 @@ public interface PerfilRepository extends JpaRepository<Perfil, Long> {
             CAST(FUNCTION('translate', LOWER(CONCAT(COALESCE(p.nombre, ''), ' ', COALESCE(p.apellido, ''))), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\' OR
             CAST(FUNCTION('translate', LOWER(CONCAT(COALESCE(p.apellido, ''), ' ', COALESCE(p.nombre, ''))), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\'
           )
-        ORDER BY LOWER(COALESCE(p.razonSocial, p.nombre)) ASC, LOWER(COALESCE(p.apellido, '')) ASC, p.id ASC
     """)
     Page<Perfil> listarConFiltros(
         @Param("estado") EstadoPerfil estado,
@@ -80,18 +99,17 @@ public interface PerfilRepository extends JpaRepository<Perfil, Long> {
 
     /**
      * US-33 y US-35: perfiles Aprobados para el listado del Operador, filtrados por tipo y por su condición en el
-     * barrio (null = todos). Mismo orden alfabético que el listado del Administrador, con el id como desempate.
+     * barrio (null = todos), con el buscador por nombre o CUIT/CUIL. El orden viaja en el Pageable (ORDEN_APROBADOS).
      * Nativa porque la habilitación por barrio es una tabla sin entidad.
      */
-    @Query(value = "SELECT p.* " + FILTRO_APROBADOS_DEL_BARRIO + """
-        ORDER BY LOWER(COALESCE(p.razon_social, p.nombre)) ASC, LOWER(COALESCE(p.apellido, '')) ASC, p.id ASC
-        """,
+    @Query(value = "SELECT p.* " + FILTRO_APROBADOS_DEL_BARRIO,
         countQuery = "SELECT COUNT(*) " + FILTRO_APROBADOS_DEL_BARRIO,
         nativeQuery = true)
     Page<Perfil> listarAprobadosParaBarrio(
         @Param("barrioId") Long barrioId,
         @Param("tipo") String tipo,
         @Param("condicion") String condicion,
+        @Param("q") String q,
         Pageable pageable
     );
 

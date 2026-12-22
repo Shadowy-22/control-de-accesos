@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -88,11 +89,11 @@ class GuardiaServiceTest {
     @Test
     void listarMuestraSoloLosDelBarrioConSuEmailYPagina() {
         Pageable pagina = PageRequest.of(0, 10);
-        when(guardiaRepository.findByBarrioIdOrderByApellidoAscNombreAscUsuarioIdAsc(BARRIO, pagina))
+        when(guardiaRepository.listarDelBarrio(eq(BARRIO), eq("gomez"), any()))
             .thenReturn(new PageImpl<>(List.of(guardia(9L)), pagina, 1));
         when(usuarioService.buscarPorIds(List.of(9L))).thenReturn(Map.of(9L, cuenta(9L, "gabi@barrio.test")));
 
-        PageResponse<GuardiaResponse> respuesta = service.listar(pagina);
+        PageResponse<GuardiaResponse> respuesta = service.listar("Gómez", pagina);
 
         assertThat(respuesta.totalElements()).isEqualTo(1);
         assertThat(respuesta.content()).singleElement().satisfies(g -> {

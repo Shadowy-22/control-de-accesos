@@ -1,23 +1,29 @@
 import { useState } from 'react';
-import { Button, Card, DatePicker, Flex, Input, Modal, Pagination, Typography } from 'antd';
+import { Button, Card, Flex, Input, Modal, Pagination, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { PlusOutlined, SearchOutlined, ClearOutlined } from '@ant-design/icons';
+import { SearchOutlined, ClearOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import type { Dayjs } from 'dayjs';
 import { ANCHO_COLUMNA_ESTADO, EstadoTag } from '../../../shared/components/EstadoTag';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { NombreBarrioOperador } from '../../barrios/components/NombreBarrioOperador';
 import { useHistorialAccesos, type FiltrosHistorial, type MovimientoHistorial } from '../api/movimientos';
 import { SelectorEntidad } from '../components/SelectorEntidad';
+import { RangoFechas, type Rango } from '../components/RangoFechas';
 import { palette } from '../../../app/theme';
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { useOrden, type CampoOrden } from '../../../shared/hooks/useOrden';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
 import { useAncho } from '../../../shared/hooks/useAncho';
 import { usePantalla } from '../../../shared/hooks/usePantalla';
 
-const { RangePicker } = DatePicker;
+const CAMPOS_ORDEN: CampoOrden[] = [
+  { campo: 'fechaHora', etiqueta: 'Fecha y hora', tipo: 'fecha' },
+  { campo: 'trabajador', etiqueta: 'Trabajador' },
+  { campo: 'dni', columna: 'trabajadorDni', etiqueta: 'DNI', tipo: 'numero' },
+  { campo: 'entidad', columna: 'entidadNombre', etiqueta: 'Empresa/Monotributista' },
+];
 
 // Fecha AAAA-MM-DD de la dirección; cualquier otra cosa se toma como "sin filtro"
 const fechaValida = (valor: string) =>
@@ -26,7 +32,7 @@ const fechaValida = (valor: string) =>
 /**
  * US-36: Consultar el historial de accesos del barrio (Operador).
  * Filtros por rango de fechas, DNI y Empresa/Monotributista.
- * Paginado y orden cronológico descendente (del más reciente al más antiguo).
+ * Paginado; del más reciente al más antiguo, salvo que se elija otro orden.
  * Adaptado a responsive (T-07) con EncabezadoPagina, TablaResponsiva y filtros en la URL.
  */
 export function HistorialAccesosPage() {
@@ -39,6 +45,7 @@ export function HistorialAccesosPage() {
   const botonesAbajo = esCelular || (anchoFiltros !== null && anchoFiltros < 260 + 160 + 220 + 196 + 16 * 3);
   const pagina = url.numero('pagina', 1);
   const tamano = 10;
+  const orden = useOrden(url, CAMPOS_ORDEN, 'fechaHora-desc');
 
   // Filtros desde la URL para persistencia al recargar o volver. Un valor escrito a mano que no es válido
   // (fecha mal formada, DNI con letras, entidad que no es un número) se ignora, como en los demás listados.
@@ -49,8 +56,8 @@ export function HistorialAccesosPage() {
   const perfilIdUrl = perfilIdNumero > 0 ? perfilIdNumero : undefined;
 
   // Estados locales para los inputs antes de hacer clic en "Filtrar"
-  const [rangoFechas, setRangoFechas] = useState<[Dayjs | null, Dayjs | null] | null>(
-    desdeUrl && hastaUrl ? [dayjs(desdeUrl), dayjs(hastaUrl)] : null
+  const [rangoFechas, setRangoFechas] = useState<Rango>(
+    desdeUrl || hastaUrl ? [desdeUrl ? dayjs(desdeUrl) : null, hastaUrl ? dayjs(hastaUrl) : null] : null,
   );
   const [dniInput, setDniInput] = useState(dniUrl ?? '');
   const [perfilIdInput, setPerfilIdInput] = useState<number | undefined>(perfilIdUrl);
@@ -62,10 +69,10 @@ export function HistorialAccesosPage() {
     perfilId: perfilIdUrl,
   };
 
-  // Modal para ver motivo de egreso automático (+)
+  // Modal para ver motivo de egreso automático
   const [motivoModal, setMotivoModal] = useState<string | null>(null);
 
-  const { data, isLoading, error } = useHistorialAccesos(pagina, tamano, filtrosAplicados);
+  const { data, isLoading, error } = useHistorialAccesos(pagina, tamano, { ...filtrosAplicados, sort: orden.sort });
 
   usePaginaValida(url, pagina, data?.totalPages);
 
@@ -98,7 +105,7 @@ export function HistorialAccesosPage() {
     {
       title: 'Fecha y Hora',
       dataIndex: 'fechaHora',
-      width: 170,
+      width: 160,
       align: 'center',
       // En una sola línea: fecha y hora se leen juntas
       render: (fecha: string) => <span style={{ whiteSpace: 'nowrap' }}>{dayjs(fecha).format('DD/MM/YYYY HH:mm')}</span>,
@@ -123,27 +130,22 @@ export function HistorialAccesosPage() {
       align: 'center',
     },
     {
-      // Nombre de la columna como en la US
-      title: 'Empresa/Monotributista',
+      // Nombre de la columna como en la US. Con espacios, así puede bajar de renglón si no entra
+      title: 'Empresa / Monotributista',
       dataIndex: 'entidadNombre',
     },
     {
-      title: 'Motivo',
+      // El egreso que registró el sistema y no la garita (ej. al desactivar el barrio): tiene un motivo
+      title: 'Egreso automático',
       key: 'motivo',
-      width: 90,
+      width: 120,
       align: 'center',
       render: (_, m) => {
-        // Solo los egresos automáticos tienen motivo; el resto queda vacío (en el celular no muestra nada suelto)
-        if (!m.motivo) return null;
+        if (!m.motivo) return '—';
         return (
-          <Button
-            size="small"
-            shape="circle"
-            icon={<PlusOutlined />}
-            onClick={() => setMotivoModal(m.motivo || '')}
-            title="Ver motivo del egreso automático"
-            aria-label="Ver motivo del egreso automático"
-          />
+          <Button size="small" onClick={() => setMotivoModal(m.motivo)} aria-label="Ver motivo del egreso automático">
+            Ver motivo
+          </Button>
         );
       },
     },
@@ -166,13 +168,7 @@ export function HistorialAccesosPage() {
                 <Typography.Text style={{ fontSize: 13, color: palette.textSecondary, fontWeight: 500 }}>
                   Rango de fechas
                 </Typography.Text>
-                <RangePicker
-                  value={rangoFechas}
-                  onChange={(fechas) => setRangoFechas(fechas as [Dayjs | null, Dayjs | null])}
-                  format="DD/MM/YYYY"
-                  placeholder={['Desde', 'Hasta']}
-                  style={{ width: esCelular ? '100%' : 260 }}
-                />
+                <RangoFechas value={rangoFechas} onChange={setRangoFechas} />
               </Flex>
 
               <Flex vertical gap={4} style={{ width: esCelular ? '100%' : undefined }}>
@@ -220,14 +216,14 @@ export function HistorialAccesosPage() {
       <div style={{ backgroundColor: palette.surface, boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.03)', borderRadius: 8 }}>
         <TablaResponsiva<MovimientoHistorial>
           columnaTitulo="trabajador"
-          columnaAcciones="motivo"
+          orden={orden}
           bordered
           className="tabla-redondeada"
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
           loading={isLoading}
-          scroll={{ x: 860 }}
+          scroll={{ x: 920 }}
           locale={{
             emptyText: (
               <EstadoVacio error={Boolean(error)} mensaje={<>

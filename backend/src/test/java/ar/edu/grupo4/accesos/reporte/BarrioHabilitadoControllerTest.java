@@ -24,6 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -59,7 +60,7 @@ class BarrioHabilitadoControllerTest {
         when(usuarioActual.perfilIdAprobado()).thenReturn(20L);
         BarrioHabilitadoResponse item = new BarrioHabilitadoResponse(
             1L, "Barrio Los Álamos", "Buenos Aires", "Escobar", "Ruta 8 km 50");
-        when(barrioHabilitadoService.listarBarriosHabilitados(eq(20L), any(Pageable.class)))
+        when(barrioHabilitadoService.listarBarriosHabilitados(eq(20L), isNull(), any(Pageable.class)))
             .thenReturn(new PageResponse<>(List.of(item), 1, 10, 11, 2));
 
         mockMvc.perform(get("/api/propio/barrios").param("page", "1").param("size", "10"))
@@ -75,7 +76,7 @@ class BarrioHabilitadoControllerTest {
             .andExpect(jsonPath("$.content[0].direccion").value("Ruta 8 km 50"));
 
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(barrioHabilitadoService).listarBarriosHabilitados(eq(20L), pageableCaptor.capture());
+        verify(barrioHabilitadoService).listarBarriosHabilitados(eq(20L), isNull(), pageableCaptor.capture());
         assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(1);
         assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(10);
     }
@@ -84,7 +85,7 @@ class BarrioHabilitadoControllerTest {
     @DisplayName("US-30: GET /api/propio/barrios sin habilitaciones devuelve 200 con lista vacía")
     void listarBarriosHabilitados_sinBarrios_devuelveListaVacia() throws Exception {
         when(usuarioActual.perfilIdAprobado()).thenReturn(20L);
-        when(barrioHabilitadoService.listarBarriosHabilitados(eq(20L), any(Pageable.class)))
+        when(barrioHabilitadoService.listarBarriosHabilitados(eq(20L), isNull(), any(Pageable.class)))
             .thenReturn(new PageResponse<>(List.of(), 0, 10, 0, 0));
 
         mockMvc.perform(get("/api/propio/barrios"))
@@ -94,11 +95,11 @@ class BarrioHabilitadoControllerTest {
     }
 
     @Test
-    @DisplayName("US-30: GET /api/propio/barrios con ?sort= devuelve 400 (el orden alfabético es fijo)")
+    @DisplayName("US-30: GET /api/propio/barrios ordenado por un campo que no se ofrece devuelve 400")
     void listarBarriosHabilitados_conSort_devuelve400() throws Exception {
         when(usuarioActual.perfilIdAprobado()).thenReturn(20L);
 
-        mockMvc.perform(get("/api/propio/barrios").param("sort", "nombre"))
+        mockMvc.perform(get("/api/propio/barrios").param("sort", "operadorId"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("ORDEN_INVALIDO"));
 

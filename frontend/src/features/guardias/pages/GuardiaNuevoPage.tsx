@@ -6,12 +6,14 @@ import { GuardiaForm } from '../components/GuardiaForm';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { PATHS } from '../../../routes/paths';
 import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
+import { useAvisoCuentaCreada } from '../../demo/useAvisoCuentaCreada';
 import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 // US-32: alta de Guardia (Operador). Queda habilitado y asociado al barrio del Operador, que sale del token.
 export function GuardiaNuevoPage() {
   const navigate = useNavigate();
   const { message } = AntdApp.useApp();
+  const avisarCuentaCreada = useAvisoCuentaCreada();
   const [form] = Form.useForm();
   const crear = useCrearGuardia();
   const puedeEnviar = useEnvioUnico(crear.isPending);
@@ -19,7 +21,7 @@ export function GuardiaNuevoPage() {
   const volver = () => navigate(rutaListado(PATHS.guardias));
 
   return (
-    <PaginaFormulario titulo="Nuevo Guardia">
+    <PaginaFormulario titulo="Nuevo Guardia" onVolver={volver}>
       <GuardiaForm
         form={form}
         loading={crear.isPending}
@@ -32,7 +34,7 @@ export function GuardiaNuevoPage() {
             { nombre, apellido, email, password: password ?? '' },
             {
               onSuccess: () => {
-                message.success('Guardia creado.');
+                avisarCuentaCreada({ titulo: 'Guardia creado', email });
                 volver();
               },
               onError: (err) => {

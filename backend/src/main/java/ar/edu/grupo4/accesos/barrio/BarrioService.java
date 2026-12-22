@@ -1,10 +1,12 @@
 package ar.edu.grupo4.accesos.barrio;
 
 import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
+import ar.edu.grupo4.accesos.barrio.OperadorRepository.OperadorConEmail;
 import ar.edu.grupo4.accesos.barrio.dto.AsignarOperadorRequest;
 import ar.edu.grupo4.accesos.barrio.dto.BarrioRequest;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
+import ar.edu.grupo4.accesos.common.paging.TextoBusqueda;
 import ar.edu.grupo4.accesos.movimiento.MovimientoService;
 import ar.edu.grupo4.accesos.ubicacion.Localidad;
 import ar.edu.grupo4.accesos.ubicacion.UbicacionService;
@@ -12,9 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,32 +52,32 @@ public class BarrioService {
     }
 
     /**
-     * US-10 y US-45: listado paginado (RNF-08), en orden alfabético por nombre (y por id, para que dos barrios con el
-     * mismo nombre en distintas localidades no cambien de página entre una consulta y otra). Sin filtro, todos.
+     * US-10 y US-45: listado paginado (RNF-08), en orden alfabético por nombre si no se pide otro. Sin filtro, todos.
+     * El texto se busca en el nombre, la ubicación, la dirección y el Operador.
      */
     @Transactional(readOnly = true)
-    public Page<Barrio> listar(FiltroBarrio filtro, Pageable pageable) {
+    public Page<Barrio> listar(FiltroBarrio filtro, String q, Pageable pageable) {
         EstadoBarrio estado = null;
         if (filtro == FiltroBarrio.ACTIVO) {
             estado = EstadoBarrio.ACTIVO;
         } else if (filtro == FiltroBarrio.INACTIVO) {
             estado = EstadoBarrio.INACTIVO;
         }
-        Pageable ordenado = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("nombre", "id"));
-        return barrioRepository.listarConFiltro(estado, filtro == FiltroBarrio.SIN_OPERADOR, ordenado);
+        return barrioRepository.listarConFiltro(estado, filtro == FiltroBarrio.SIN_OPERADOR,
+            TextoBusqueda.normalizar(q), BarrioRepository.ORDEN_LISTADO.aplicar(pageable));
     }
 
     /**
-     * US-30: barrios activos dentro de los ids dados, paginados y ordenados alfabéticamente (RNF-08).
+     * US-30: barrios activos dentro de los ids dados, paginados y en orden alfabético si no se pide otro (RNF-08).
      * Evita consultar la base si la colección llega vacía.
      */
     @Transactional(readOnly = true)
-    public Page<Barrio> listarActivosPorIds(Collection<Long> ids, Pageable pageable) {
+    public Page<Barrio> listarActivosPorIds(Collection<Long> ids, String q, Pageable pageable) {
         if (ids == null || ids.isEmpty()) {
             return Page.empty(pageable);
         }
-        Pageable ordenado = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("nombre", "id"));
-        return barrioRepository.findByIdInAndEstado(ids, EstadoBarrio.ACTIVO, ordenado);
+        return barrioRepository.listarPorIds(ids, EstadoBarrio.ACTIVO, TextoBusqueda.normalizar(q),
+            BarrioRepository.ORDEN_HABILITADOS.aplicar(pageable));
     }
 
     /** US-11: datos de un barrio para precargar el formulario de edición. */
@@ -89,7 +89,7 @@ public class BarrioService {
 
     /** Operadores a cargo de los barrios dados, por id de Operador (una sola consulta; los barrios sin Operador no aportan). */
     @Transactional(readOnly = true)
-    public Map<Long, Operador> operadoresDe(Collection<Barrio> barrios) {
+    public Map<Long, OperadorConEmail> operadoresDe(Collection<Barrio> barrios) {
         List<Long> ids = barrios.stream().map(Barrio::getOperadorId).filter(Objects::nonNull).distinct().toList();
         return ids.isEmpty() ? new HashMap<>() : operadorService.buscarPorIds(ids);
     }
@@ -144,7 +144,7 @@ public class BarrioService {
             return barrio;
         }
         if (activo && barrio.getOperadorId() == null) {
-            throw new BusinessException("BARRIO_SIN_OPERADOR", "Debe asignar un Operador antes de activar el barrio");
+            throw new BusinessException("BARRIO_SIN_OPERADOR", "Asigná un Operador antes de activar el barrio");
         }
         barrio.setEstado(nuevo);
         Barrio guardado = barrioRepository.saveAndFlush(barrio);
@@ -217,7 +217,7 @@ public class BarrioService {
         boolean conOperadorExistente = request.operadorId() != null;
         boolean conOperadorNuevo = request.nuevoOperador() != null;
         if (!conOperadorExistente && !conOperadorNuevo) {
-            throw new BusinessException("OPERADOR_REQUERIDO", "Debe seleccionar un Operador");
+            throw new BusinessException("OPERADOR_REQUERIDO", "Seleccioná un Operador");
         }
         if (conOperadorExistente && conOperadorNuevo) {
             throw new BusinessException("OPERADOR_AMBIGUO", "Indicá un Operador existente o uno nuevo, no ambos.");

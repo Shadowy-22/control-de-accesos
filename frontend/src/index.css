@@ -97,3 +97,16 @@ body {
 .inicio-fila-estado:focus-visible {
   background: #f1f4f9;
 }
+
+/* US-28: en una pantalla baja (notebook, celular chico) el calendario de vencimiento no entraba debajo del campo */
+@media (max-height: 700px) {
+  .calendario-vencimiento .ant-picker-cell {
+    padding-block: 2px !important;
+  }
+}
+
+/* Modo demo: al pasar de un campo a otro con el teclado, el navegador lo dejaba detrás del botón flotante de la guía.
+   Son los 56 px de ESPACIO_GUIA (shared/lib/demo.ts) más un margen */
+html:has(.guia-demo) {
+  scroll-padding-bottom: 72px;
+}

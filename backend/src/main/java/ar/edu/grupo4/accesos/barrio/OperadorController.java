@@ -45,8 +45,7 @@ public class OperadorController {
         return operadorService.crear(request);
     }
 
-    // US-15: listado paginado de Operadores con su barrio. El orden lo fija la consulta (alfabético, RNF-08): no se
-    // acepta ?sort=. También lo usa el selector de "Asignar Operador" (US-45) con estado=DISPONIBLE, q y size=20:
+    // US-15: listado paginado de Operadores con su barrio, alfabético si no se pide otro orden (RNF-08). También lo usa el selector de "Asignar Operador" (US-45) con estado=DISPONIBLE, q y size=20:
     // busca en la base y trae solo esa página, en vez de todos los Operadores disponibles
     @GetMapping
     @Operation(summary = "Listar Operadores, paginado, con filtro de estado y búsqueda por nombre, apellido o email")
@@ -55,7 +54,8 @@ public class OperadorController {
         @RequestParam(required = false) @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String q,
         @PageableDefault(size = 10) Pageable pageable
     ) {
-        return operadorService.listar(estado, q, OrdenPermitido.validar(pageable, Set.of()));
+        return operadorService.listar(estado, q,
+            OrdenPermitido.validar(pageable, Set.of("nombre", "email", "barrio")));
     }
 
     // US-16: datos de un Operador, para abrir el formulario de edición (el email se muestra y no se edita)

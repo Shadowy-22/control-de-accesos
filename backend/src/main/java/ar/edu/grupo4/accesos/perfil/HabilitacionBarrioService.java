@@ -2,6 +2,7 @@ package ar.edu.grupo4.accesos.perfil;
 
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
+import ar.edu.grupo4.accesos.common.paging.TextoBusqueda;
 import ar.edu.grupo4.accesos.perfil.dto.PerfilBarrioResponse;
 import ar.edu.grupo4.accesos.usuario.UsuarioActual;
 import lombok.RequiredArgsConstructor;
@@ -28,18 +29,20 @@ public class HabilitacionBarrioService {
     private final UsuarioActual usuarioActual;
 
     /**
-     * US-33: solo perfiles Aprobados, en orden alfabético por razón social o nombre y paginados (RF-15, RNF-08).
+     * US-33: solo perfiles Aprobados, paginados y en orden alfabético si no se pide otro (RF-15, RNF-08).
      * Pendientes, rechazados y suspendidos no aparecen.
      * US-35: se puede filtrar por tipo y por condición en el barrio, combinados (RF-29). null = todos.
      */
     @Transactional(readOnly = true)
-    public PageResponse<PerfilBarrioResponse> listar(TipoPerfil tipo, CondicionBarrio condicion, Pageable pageable) {
+    public PageResponse<PerfilBarrioResponse> listar(TipoPerfil tipo, CondicionBarrio condicion, String q,
+                                                     Pageable pageable) {
         Long barrioId = usuarioActual.barrioId();
         Page<Perfil> pagina = perfilRepository.listarAprobadosParaBarrio(
             barrioId,
             tipo == null ? null : tipo.name(),
             condicion == null ? null : condicion.name(),
-            pageable);
+            TextoBusqueda.normalizar(q),
+            PerfilRepository.ORDEN_APROBADOS.aplicar(pageable));
 
         List<Long> ids = pagina.getContent().stream().map(Perfil::getId).toList();
         Set<Long> habilitados = ids.isEmpty()

@@ -9,6 +9,7 @@ import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -42,11 +44,14 @@ public class GuardiaController {
         return guardiaService.crear(request);
     }
 
-    // Paginado (RNF-08). El orden lo fija la consulta (apellido y nombre): no se acepta ?sort=
+    // Paginado (RNF-08) y alfabético si no se pide otro orden
     @GetMapping
-    @Operation(summary = "Listar los Guardias del barrio, paginado")
-    public PageResponse<GuardiaResponse> listar(@PageableDefault(size = 10) Pageable pageable) {
-        return guardiaService.listar(OrdenPermitido.validar(pageable, Set.of()));
+    @Operation(summary = "Listar los Guardias del barrio, paginado y con búsqueda por nombre, apellido o email")
+    public PageResponse<GuardiaResponse> listar(
+        @RequestParam(required = false) @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String q,
+        @PageableDefault(size = 10) Pageable pageable
+    ) {
+        return guardiaService.listar(q, OrdenPermitido.validar(pageable, Set.of("nombre", "email")));
     }
 
     @GetMapping("/{id}")

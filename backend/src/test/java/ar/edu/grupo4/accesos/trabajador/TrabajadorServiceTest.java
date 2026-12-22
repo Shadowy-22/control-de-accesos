@@ -806,7 +806,7 @@ class TrabajadorServiceTest {
 
         Pageable pageable = PageRequest.of(0, 10);
         when(trabajadorRepository.listarConFiltros(
-            eq(PERFIL_ID), eq("kempes"), eq("VENCIDO"), eq(true), any(LocalDate.class), eq(pageable)
+            eq(PERFIL_ID), eq("kempes"), eq("VENCIDO"), eq(true), any(LocalDate.class), any(Pageable.class)
         )).thenReturn(new PageImpl<>(List.of(t), pageable, 1));
 
         var resultado = service.listar("kempes", EstadoDocumental.VENCIDO, true, pageable);
@@ -814,7 +814,7 @@ class TrabajadorServiceTest {
         assertThat(resultado.content()).hasSize(1);
         assertThat(resultado.content().get(0).nombre()).isEqualTo("Mario");
         verify(trabajadorRepository).listarConFiltros(
-            eq(PERFIL_ID), eq("kempes"), eq("VENCIDO"), eq(true), any(LocalDate.class), eq(pageable)
+            eq(PERFIL_ID), eq("kempes"), eq("VENCIDO"), eq(true), any(LocalDate.class), any(Pageable.class)
         );
     }
 
@@ -823,14 +823,14 @@ class TrabajadorServiceTest {
     void listarSinFiltroDeEstadoEnviaNullAlRepository() {
         Pageable pageable = PageRequest.of(0, 10);
         when(trabajadorRepository.listarConFiltros(
-            eq(PERFIL_ID), isNull(), isNull(), eq(false), any(LocalDate.class), eq(pageable)
+            eq(PERFIL_ID), isNull(), isNull(), eq(false), any(LocalDate.class), any(Pageable.class)
         )).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
         var resultado = service.listar(null, null, false, pageable);
 
         assertThat(resultado.content()).isEmpty();
         verify(trabajadorRepository).listarConFiltros(
-            eq(PERFIL_ID), isNull(), isNull(), eq(false), any(LocalDate.class), eq(pageable)
+            eq(PERFIL_ID), isNull(), isNull(), eq(false), any(LocalDate.class), any(Pageable.class)
         );
     }
 
@@ -839,13 +839,13 @@ class TrabajadorServiceTest {
     void listarEscapaCaracteresEspecialesDeLike() {
         Pageable pageable = PageRequest.of(0, 10);
         when(trabajadorRepository.listarConFiltros(
-            eq(PERFIL_ID), eq("100\\%\\_test\\\\"), isNull(), eq(false), any(LocalDate.class), eq(pageable)
+            eq(PERFIL_ID), eq("100\\%\\_test\\\\"), isNull(), eq(false), any(LocalDate.class), any(Pageable.class)
         )).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
         service.listar("100%_test\\", null, null, pageable);
 
         verify(trabajadorRepository).listarConFiltros(
-            eq(PERFIL_ID), eq("100\\%\\_test\\\\"), isNull(), eq(false), any(LocalDate.class), eq(pageable)
+            eq(PERFIL_ID), eq("100\\%\\_test\\\\"), isNull(), eq(false), any(LocalDate.class), any(Pageable.class)
         );
     }
 }

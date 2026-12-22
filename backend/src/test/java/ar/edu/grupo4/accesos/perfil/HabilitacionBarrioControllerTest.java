@@ -52,7 +52,7 @@ class HabilitacionBarrioControllerTest {
     void listarDevuelveOk() throws Exception {
         PerfilBarrioResponse item = new PerfilBarrioResponse(
             10L, TipoPerfil.EMPRESA, "Limpiezas del Norte S.R.L.", "30-11223344-5", true);
-        when(habilitacionBarrioService.listar(isNull(), isNull(), any(Pageable.class)))
+        when(habilitacionBarrioService.listar(isNull(), isNull(), isNull(), any(Pageable.class)))
             .thenReturn(new PageResponse<>(List.of(item), 0, 10, 1, 1));
 
         mockMvc.perform(get("/api/barrio/perfiles").param("page", "0").param("size", "10"))
@@ -66,7 +66,7 @@ class HabilitacionBarrioControllerTest {
     @DisplayName("US-35: GET /api/barrio/perfiles con ?tipo= y ?condicion= pasa los dos filtros al servicio")
     void listarConFiltrosLosPasaAlServicio() throws Exception {
         when(habilitacionBarrioService.listar(eq(TipoPerfil.MONOTRIBUTISTA), eq(CondicionBarrio.DESHABILITADO),
-            any(Pageable.class)))
+            isNull(), any(Pageable.class)))
             .thenReturn(new PageResponse<>(List.of(), 0, 10, 0, 0));
 
         mockMvc.perform(get("/api/barrio/perfiles").param("tipo", "MONOTRIBUTISTA").param("condicion", "DESHABILITADO"))
@@ -86,9 +86,9 @@ class HabilitacionBarrioControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/barrio/perfiles con ?sort= devuelve 400: el orden alfabético lo fija la consulta (RNF-08)")
+    @DisplayName("GET /api/barrio/perfiles ordenado por un campo que no se ofrece devuelve 400")
     void listarConOrdenDevuelve400() throws Exception {
-        mockMvc.perform(get("/api/barrio/perfiles").param("sort", "cuitCuil"))
+        mockMvc.perform(get("/api/barrio/perfiles").param("sort", "dniTitular"))
             .andExpect(status().isBadRequest());
 
         verifyNoInteractions(habilitacionBarrioService);

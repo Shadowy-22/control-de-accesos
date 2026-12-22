@@ -54,7 +54,7 @@ export function ActivacionPage() {
 
 // Mismo texto que TOKEN_UTILIZADO del backend (ActivacionService)
 const MENSAJE_UTILIZADO =
-  'Este código de activación ya fue utilizado. Si ya configuró su cuenta, por favor inicie sesión con sus credenciales';
+  'Este código de activación ya fue utilizado. Si ya configuraste tu cuenta, por favor iniciá sesión con tus credenciales';
 
 /**
  * Error del backend, con el botón "Iniciar sesión" si el código ya se usó (CA-6).
@@ -107,7 +107,7 @@ function PasoCodigo({ onValido }: { onValido: (codigo: string) => void }) {
         onValuesChange={() => validar.isError && validar.reset()}
       >
         <Form.Item
-          label="Ingrese el Token del manual de instalación"
+          label="Ingresá el Token del manual de instalación"
           name="token"
           rules={[{ required: true, whitespace: true, message: 'El código de activación es obligatorio' }]}
         >
@@ -168,7 +168,7 @@ function PasoRegistrate({ codigo }: { codigo: string }) {
         onValuesChange={() => activar.isError && activar.reset()}
       >
         <Form.Item
-          label="Ingrese su Email"
+          label="Ingresá tu Email"
           name="email"
           normalize={recortarEmail}
           rules={[
@@ -179,8 +179,8 @@ function PasoRegistrate({ codigo }: { codigo: string }) {
           <Input placeholder="Email" autoComplete="username" inputMode="email" maxLength={255} />
         </Form.Item>
 
-        <CampoPasswordNueva label="Genere su contraseña" placeholder="Contraseña" />
-        <CampoConfirmarPassword label="Repita su contraseña" placeholder="Repetir contraseña" />
+        <CampoPasswordNueva label="Generá tu contraseña" placeholder="Contraseña" />
+        <CampoConfirmarPassword label="Repetí tu contraseña" placeholder="Repetir contraseña" />
 
         <Button type="primary" htmlType="submit" block loading={activar.isPending} style={{ marginTop: 8 }}>
           Crear Cuenta

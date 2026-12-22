@@ -50,7 +50,7 @@ export function OperadorEditarPage() {
   }
 
   return (
-    <PaginaFormulario titulo="Editar Operador">
+    <PaginaFormulario titulo="Editar Operador" onVolver={volver}>
       {error && (
         <Flex vertical gap={16} align="center">
           <Alert type="error" showIcon title="No se pudo cargar el Operador" description={getErrorMessage(error)} style={{ width: '100%' }} />

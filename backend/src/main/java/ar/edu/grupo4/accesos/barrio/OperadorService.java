@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.barrio;
 
+import ar.edu.grupo4.accesos.barrio.OperadorRepository.OperadorConEmail;
 import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorListadoResponse;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorModificarRequest;
@@ -9,6 +10,7 @@ import ar.edu.grupo4.accesos.barrio.dto.OperadorResponse;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
+import ar.edu.grupo4.accesos.common.paging.TextoBusqueda;
 import ar.edu.grupo4.accesos.usuario.Usuario;
 import ar.edu.grupo4.accesos.usuario.UsuarioService;
 import lombok.RequiredArgsConstructor;
@@ -17,9 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.text.Normalizer;
 import java.util.Collection;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -102,11 +102,11 @@ public class OperadorService {
         return operadorRepository.existsById(operadorId);
     }
 
-    /** Operadores por id de usuario, en una sola consulta (para mostrar el nombre del Operador de cada barrio). */
+    /** Operadores por id de usuario, en una sola consulta (para mostrar nombre y email del Operador de cada barrio). */
     @Transactional(readOnly = true)
-    public Map<Long, Operador> buscarPorIds(Collection<Long> ids) {
-        return operadorRepository.findAllById(ids).stream()
-            .collect(Collectors.toMap(Operador::getUsuarioId, Function.identity()));
+    public Map<Long, OperadorConEmail> buscarPorIds(Collection<Long> ids) {
+        return operadorRepository.buscarConEmail(ids).stream()
+            .collect(Collectors.toMap(OperadorConEmail::getId, Function.identity()));
     }
 
     /**
@@ -115,22 +115,11 @@ public class OperadorService {
      */
     @Transactional(readOnly = true)
     public PageResponse<OperadorListadoResponse> listar(EstadoOperador estado, String q, Pageable pageable) {
-        String texto = (q != null && !q.isBlank()) ? escaparLike(sinTildes(q.trim())) : null;
+        String texto = TextoBusqueda.normalizar(q);
         return PageResponse.from(
-            operadorRepository.listarConFiltros(estado == null ? null : estado.name(), texto, pageable),
+            operadorRepository.listarConFiltros(estado == null ? null : estado.name(), texto,
+                OperadorRepository.ORDEN_LISTADO.aplicar(pageable)),
             OperadorListadoResponse::from);
     }
 
-    // Minúsculas y sin tildes, igual que SIN_TILDES en OperadorRepository: "Inés" -> "ines", "Núñez" -> "nunez"
-    private String sinTildes(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
-    }
-
-    // Lo que escribe la persona se busca como texto: %, _ y la barra no actúan como comodines
-    private String escaparLike(String texto) {
-        return texto
-            .replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_");
-    }
 }

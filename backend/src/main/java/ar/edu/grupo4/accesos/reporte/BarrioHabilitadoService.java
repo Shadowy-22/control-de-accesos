@@ -24,16 +24,17 @@ public class BarrioHabilitadoService {
     private final BarrioService barrioService;
 
     /**
-     * Lista paginada y alfabética de barrios activos donde el perfil tiene habilitación vigente.
+     * Lista paginada de barrios activos donde el perfil tiene habilitación vigente, con el buscador y en orden alfabético
+     * si no se pide otro.
      */
     @Transactional(readOnly = true)
-    public PageResponse<BarrioHabilitadoResponse> listarBarriosHabilitados(Long perfilId, Pageable pageable) {
+    public PageResponse<BarrioHabilitadoResponse> listarBarriosHabilitados(Long perfilId, String q, Pageable pageable) {
         List<Long> barrioIds = habilitacionBarrioService.barriosHabilitadosIds(perfilId);
         if (barrioIds.isEmpty()) {
             return PageResponse.from(Page.empty(pageable));
         }
         return PageResponse.from(
-            barrioService.listarActivosPorIds(barrioIds, pageable),
+            barrioService.listarActivosPorIds(barrioIds, q, pageable),
             BarrioHabilitadoResponse::from
         );
     }

@@ -413,7 +413,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar los Guardias del barrio, paginado */
+        /** Listar los Guardias del barrio, paginado y con búsqueda por nombre, apellido o email */
         get: operations["listar_2"];
         put?: never;
         /** Crear un Guardia */
@@ -482,7 +482,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar barrios, paginado y con filtro de estado */
+        /** Listar barrios, paginado, con filtro de estado y búsqueda */
         get: operations["listar_3"];
         put?: never;
         /** Crear un barrio */
@@ -773,8 +773,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar los barrios habilitados, para el filtro del historial */
-        get: operations["listarBarriosHabilitados"];
+        /** Listar los barrios con habilitación o con accesos, para el filtro del historial */
+        get: operations["listarBarriosDelHistorial"];
         put?: never;
         post?: never;
         delete?: never;
@@ -790,7 +790,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listarBarriosHabilitados_1"];
+        get: operations["listarBarriosHabilitados"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1157,6 +1157,7 @@ export interface components {
             operadorId: number | null;
             operadorNombre: string | null;
             operadorApellido: string | null;
+            operadorEmail: string | null;
         };
         AsignarOperadorRequest: {
             /** Format: int64 */
@@ -1366,6 +1367,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             nombre: string;
+            activo: boolean;
+            habilitado: boolean;
         };
         BarrioHabilitadoResponse: {
             /** Format: int64 */
@@ -2382,6 +2385,7 @@ export interface operations {
     listar_2: {
         parameters: {
             query: {
+                q?: string;
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -2501,6 +2505,7 @@ export interface operations {
         parameters: {
             query: {
                 filtro?: "ACTIVO" | "INACTIVO" | "SIN_OPERADOR";
+                q?: string;
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -2917,7 +2922,7 @@ export interface operations {
             };
         };
     };
-    listarBarriosHabilitados: {
+    listarBarriosDelHistorial: {
         parameters: {
             query?: never;
             header?: never;
@@ -2937,9 +2942,10 @@ export interface operations {
             };
         };
     };
-    listarBarriosHabilitados_1: {
+    listarBarriosHabilitados: {
         parameters: {
             query: {
+                q?: string;
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -3161,6 +3167,7 @@ export interface operations {
             query: {
                 tipo?: "EMPRESA" | "MONOTRIBUTISTA";
                 condicion?: "HABILITADO" | "DESHABILITADO";
+                q?: string;
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;

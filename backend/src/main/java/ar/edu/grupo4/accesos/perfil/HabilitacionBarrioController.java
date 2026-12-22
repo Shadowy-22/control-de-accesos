@@ -5,6 +5,7 @@ import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.perfil.dto.PerfilBarrioResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -33,16 +34,18 @@ public class HabilitacionBarrioController {
 
     /**
      * US-33: listado paginado de perfiles aprobados, con su habilitación en el barrio.
-     * US-35: filtros opcionales por tipo de entidad y por condición en el barrio, combinables (RF-29).
+     * US-35: filtros opcionales por tipo de entidad y por condición en el barrio, combinables (RF-29) entre sí y con
+     * el buscador por nombre o CUIT/CUIL.
      */
     @GetMapping
     @Operation(summary = "Listar Empresas y Monotributistas aprobados con su habilitación en el barrio")
     public PageResponse<PerfilBarrioResponse> listar(
         @RequestParam(required = false) TipoPerfil tipo,
         @RequestParam(required = false) CondicionBarrio condicion,
+        @RequestParam(required = false) @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String q,
         @PageableDefault(size = 10) Pageable pageable) {
-        // El orden lo fija la consulta (alfabético, RNF-08): no se acepta ?sort=
-        return habilitacionBarrioService.listar(tipo, condicion, OrdenPermitido.validar(pageable, Set.of()));
+        return habilitacionBarrioService.listar(tipo, condicion, q,
+            OrdenPermitido.validar(pageable, Set.of("nombre", "cuitCuil")));
     }
 
     /** US-34: habilita el perfil en el barrio. */

@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.barrio;
 
+import ar.edu.grupo4.accesos.barrio.OperadorRepository.OperadorConEmail;
 import ar.edu.grupo4.accesos.barrio.dto.AsignarOperadorRequest;
 import ar.edu.grupo4.accesos.barrio.dto.BarrioRequest;
 import ar.edu.grupo4.accesos.barrio.dto.BarrioResponse;
@@ -29,6 +30,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -103,7 +105,10 @@ class BarrioServiceTest {
 
     @Test
     void laRespuestaSeparaProvinciaYLocalidadYTraeElOperador() {
-        Operador operador = new Operador(3L, "Olga", "Operadora", "1145550001");
+        OperadorConEmail operador = mock(OperadorConEmail.class);
+        when(operador.getNombre()).thenReturn("Olga");
+        when(operador.getApellido()).thenReturn("Operadora");
+        when(operador.getEmail()).thenReturn("olga@barrio.test");
 
         BarrioResponse r = BarrioResponse.from(barrioExistente(), operador);
 
@@ -113,6 +118,7 @@ class BarrioServiceTest {
         assertThat(r.localidad()).isEqualTo("Pilar");
         assertThat(r.operadorNombre()).isEqualTo("Olga");
         assertThat(r.operadorApellido()).isEqualTo("Operadora");
+        assertThat(r.operadorEmail()).isEqualTo("olga@barrio.test");
     }
 
     @Test
@@ -131,36 +137,48 @@ class BarrioServiceTest {
     @DisplayName("US-10: sin filtro pide todos los barrios, paginados y en orden alfabético")
     void listarSinFiltroPideTodosOrdenadosPorNombre() {
         Page<Barrio> pagina = new PageImpl<>(List.of(barrioExistente()));
-        when(repository.listarConFiltro(isNull(), eq(false), any())).thenReturn(pagina);
+        when(repository.listarConFiltro(isNull(), eq(false), isNull(), any())).thenReturn(pagina);
 
-        assertThat(service.listar(null, PageRequest.of(2, 10))).isSameAs(pagina);
+        assertThat(service.listar(null, null, PageRequest.of(2, 10))).isSameAs(pagina);
 
         ArgumentCaptor<Pageable> pedido = ArgumentCaptor.forClass(Pageable.class);
-        verify(repository).listarConFiltro(isNull(), eq(false), pedido.capture());
+        verify(repository).listarConFiltro(isNull(), eq(false), isNull(), pedido.capture());
         assertThat(pedido.getValue().getPageNumber()).isEqualTo(2);
-        assertThat(pedido.getValue().getSort()).isEqualTo(Sort.by("nombre", "id"));
+        assertThat(pedido.getValue().getSort()).hasToString("(LOWER(b.nombre)): ASC,(b.id): ASC");
+    }
+
+    @Test
+    @DisplayName("US-10: el buscador y el orden elegido llegan a la consulta ya traducidos")
+    void listarPasaElTextoNormalizadoYElOrdenPedido() {
+        when(repository.listarConFiltro(any(), anyBoolean(), any(), any())).thenReturn(Page.empty());
+
+        service.listar(null, " Los Álamos ", PageRequest.of(0, 10, Sort.by("operador").descending()));
+
+        ArgumentCaptor<Pageable> pedido = ArgumentCaptor.forClass(Pageable.class);
+        verify(repository).listarConFiltro(isNull(), eq(false), eq("los alamos"), pedido.capture());
+        assertThat(pedido.getValue().getSort()).hasToString("(LOWER(o.nombre)): DESC,(LOWER(o.apellido)): DESC,(b.id): DESC");
     }
 
     @Test
     @DisplayName("US-10: el filtro Activos e Inactivos pide ese estado")
     void listarConFiltroDeEstadoPasaElEstado() {
-        when(repository.listarConFiltro(any(), eq(false), any())).thenReturn(Page.empty());
+        when(repository.listarConFiltro(any(), eq(false), any(), any())).thenReturn(Page.empty());
 
-        service.listar(FiltroBarrio.ACTIVO, PageRequest.of(0, 10));
-        service.listar(FiltroBarrio.INACTIVO, PageRequest.of(0, 10));
+        service.listar(FiltroBarrio.ACTIVO, null, PageRequest.of(0, 10));
+        service.listar(FiltroBarrio.INACTIVO, null, PageRequest.of(0, 10));
 
-        verify(repository).listarConFiltro(eq(EstadoBarrio.ACTIVO), eq(false), any());
-        verify(repository).listarConFiltro(eq(EstadoBarrio.INACTIVO), eq(false), any());
+        verify(repository).listarConFiltro(eq(EstadoBarrio.ACTIVO), eq(false), isNull(), any());
+        verify(repository).listarConFiltro(eq(EstadoBarrio.INACTIVO), eq(false), isNull(), any());
     }
 
     @Test
     @DisplayName("US-45: el filtro Sin Operador pide los barrios sin Operador, de cualquier estado")
     void listarSinOperadorNoFiltraPorEstado() {
-        when(repository.listarConFiltro(isNull(), eq(true), any())).thenReturn(Page.empty());
+        when(repository.listarConFiltro(isNull(), eq(true), any(), any())).thenReturn(Page.empty());
 
-        service.listar(FiltroBarrio.SIN_OPERADOR, PageRequest.of(0, 10));
+        service.listar(FiltroBarrio.SIN_OPERADOR, null, PageRequest.of(0, 10));
 
-        verify(repository).listarConFiltro(isNull(), eq(true), any());
+        verify(repository).listarConFiltro(isNull(), eq(true), any(), any());
     }
 
     @Test
@@ -214,10 +232,10 @@ class BarrioServiceTest {
 
     @Test
     void operadoresDeBuscaSoloLosOperadoresDeLosBarriosQueTienen() {
-        Operador operador = new Operador(3L, "Olga", "Operadora", "1145550001");
+        OperadorConEmail operador = mock(OperadorConEmail.class);
         when(operadorService.buscarPorIds(List.of(3L))).thenReturn(Map.of(3L, operador));
 
-        Map<Long, Operador> operadores = service.operadoresDe(List.of(barrioExistente(), barrioSinOperador()));
+        Map<Long, OperadorConEmail> operadores = service.operadoresDe(List.of(barrioExistente(), barrioSinOperador()));
 
         assertThat(operadores).containsOnlyKeys(3L);
     }
@@ -294,7 +312,7 @@ class BarrioServiceTest {
         assertThatThrownBy(() -> service.asignarOperador(8L, new AsignarOperadorRequest(null, null)))
             .isInstanceOfSatisfying(BusinessException.class, e -> {
                 assertThat(e.getCode()).isEqualTo("OPERADOR_REQUERIDO");
-                assertThat(e.getMessage()).isEqualTo("Debe seleccionar un Operador");
+                assertThat(e.getMessage()).isEqualTo("Seleccioná un Operador");
             });
         verify(repository, never()).saveAndFlush(any(Barrio.class));
     }
@@ -521,7 +539,7 @@ class BarrioServiceTest {
         assertThatThrownBy(() -> service.cambiarEstado(8L, true))
             .isInstanceOfSatisfying(BusinessException.class, e -> {
                 assertThat(e.getCode()).isEqualTo("BARRIO_SIN_OPERADOR");
-                assertThat(e.getMessage()).isEqualTo("Debe asignar un Operador antes de activar el barrio");
+                assertThat(e.getMessage()).isEqualTo("Asigná un Operador antes de activar el barrio");
             });
         assertThat(barrio.getEstado()).isEqualTo(EstadoBarrio.INACTIVO);
         verify(repository, never()).saveAndFlush(any(Barrio.class));
@@ -563,15 +581,15 @@ class BarrioServiceTest {
     void listarActivosPorIdsPideSoloActivosOrdenadosPorNombre() {
         List<Long> ids = List.of(7L, 8L);
         Page<Barrio> pagina = new PageImpl<>(List.of(barrioExistente()));
-        when(repository.findByIdInAndEstado(eq(ids), eq(EstadoBarrio.ACTIVO), any())).thenReturn(pagina);
+        when(repository.listarPorIds(eq(ids), eq(EstadoBarrio.ACTIVO), isNull(), any())).thenReturn(pagina);
 
-        assertThat(service.listarActivosPorIds(ids, PageRequest.of(1, 10))).isSameAs(pagina);
+        assertThat(service.listarActivosPorIds(ids, null, PageRequest.of(1, 10))).isSameAs(pagina);
 
         ArgumentCaptor<Pageable> pedido = ArgumentCaptor.forClass(Pageable.class);
-        verify(repository).findByIdInAndEstado(eq(ids), eq(EstadoBarrio.ACTIVO), pedido.capture());
+        verify(repository).listarPorIds(eq(ids), eq(EstadoBarrio.ACTIVO), isNull(), pedido.capture());
         assertThat(pedido.getValue().getPageNumber()).isEqualTo(1);
         assertThat(pedido.getValue().getPageSize()).isEqualTo(10);
-        assertThat(pedido.getValue().getSort()).isEqualTo(Sort.by("nombre", "id"));
+        assertThat(pedido.getValue().getSort()).hasToString("(LOWER(b.nombre)): ASC,(b.id): ASC");
     }
 
     @Test
@@ -579,8 +597,8 @@ class BarrioServiceTest {
     void listarActivosPorIdsSinIdsDevuelvePaginaVaciaSinConsultar() {
         Pageable pageable = PageRequest.of(0, 10);
 
-        assertThat(service.listarActivosPorIds(List.of(), pageable).getContent()).isEmpty();
-        assertThat(service.listarActivosPorIds(null, pageable).getContent()).isEmpty();
-        verify(repository, never()).findByIdInAndEstado(any(), any(), any());
+        assertThat(service.listarActivosPorIds(List.of(), null, pageable).getContent()).isEmpty();
+        assertThat(service.listarActivosPorIds(null, null, pageable).getContent()).isEmpty();
+        verify(repository, never()).listarPorIds(any(), any(), any(), any());
     }
 }

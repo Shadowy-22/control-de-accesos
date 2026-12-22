@@ -937,6 +937,83 @@
           }
         },
         {
+          "name": "Buscar barrio (sin tildes ni mayúsculas)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Encuentra Los Álamos\", () => pm.expect(pm.response.json().content.map((b) => b.nombre)).to.include(\"Barrio Los Álamos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/barrios?q=alamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "barrios"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "alamos"
+                }
+              ]
+            },
+            "description": "Busca en el nombre, la localidad, la dirección y el Operador."
+          }
+        },
+        {
+          "name": "Barrios de la Z a la A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Vienen de la Z a la A\", () => {",
+                  "  const nombres = pm.response.json().content.map((b) => b.nombre);",
+                  "  pm.expect(nombres).to.eql([...nombres].sort((a, b) => b.localeCompare(a, \"es\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/barrios?sort=nombre,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "barrios"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "nombre,desc"
+                }
+              ]
+            },
+            "description": "También se puede ordenar por localidad, direccion y operador."
+          }
+        },
+        {
           "name": "Filtrar barrios sin Operador",
           "event": [
             {
@@ -4636,7 +4713,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "// Inicia sesión como la otra Empresa de los datos de prueba",
-                  "pm.sendRequest({ url: pm.collectionVariables.get(\"baseUrl\") + \"/api/auth/login\", method: \"POST\",",
+                  "pm.sendRequest({ url: pm.variables.get(\"baseUrl\") + \"/api/auth/login\", method: \"POST\",",
                   "    header: { \"Content-Type\": \"application/json\" },",
                   "    body: { mode: \"raw\", raw: JSON.stringify({ email: \"empresa.sur@seed.test\", password: pm.collectionVariables.get(\"password\") }) }",
                   "}, (err, res) => pm.collectionVariables.set(\"tokenEmpresaSur\", res.json().token));"
@@ -4931,7 +5008,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/propio/barrios?sort=nombre",
+              "raw": "{{baseUrl}}/api/propio/barrios?sort=operador",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4943,7 +5020,7 @@
               "query": [
                 {
                   "key": "sort",
-                  "value": "nombre"
+                  "value": "operador"
                 }
               ]
             }

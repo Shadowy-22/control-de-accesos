@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { App, Button, Flex, Input, Modal, Pagination, Popconfirm, Select, Space, Typography } from 'antd';
 import {
   EyeOutlined,
   FilePdfOutlined,
-  SearchOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { estadoTonos, palette } from '../../../app/theme';
@@ -22,11 +21,16 @@ import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/usePara
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { Buscador } from '../../../shared/components/Buscador';
+import { useBuscador } from '../../../shared/hooks/useBuscador';
+import { useOrden, type CampoOrden } from '../../../shared/hooks/useOrden';
 
 const ESTADOS: PerfilResponse['estado'][] = ['PENDIENTE', 'APROBADO', 'RECHAZADO', 'SUSPENDIDO'];
 
-// Espera después de la última tecla antes de buscar, como en los demás listados
-const ESPERA_BUSQUEDA_MS = 300;
+const CAMPOS_ORDEN: CampoOrden[] = [
+  { campo: 'nombre', etiqueta: 'Nombre' },
+  { campo: 'cuitCuil', etiqueta: 'CUIT/CUIL', tipo: 'numero' },
+];
 
 // Los modales de rechazo y suspensión se abren desde el detalle. Como el detalle se vuelve a montar cada vez
 // que se abre (destroyOnHidden), con el mismo zIndex quedaba encima de ellos a partir de la segunda vez.
@@ -37,36 +41,13 @@ export function EmpresasPage() {
   // Página, búsqueda y estado van en la dirección: al recargar, el listado sigue donde estaba
   const url = useParametrosUrl();
   const pagina = url.numero('pagina', 1);
-  // Mismo límite que el buscador y el backend (100): un texto más largo pegado en la dirección se corta
-  const busqueda = url.texto('q').slice(0, 100);
+  const buscador = useBuscador(url);
+  const orden = useOrden(url, CAMPOS_ORDEN, 'nombre-asc');
   const estadoUrl = url.texto('estado');
   const filtroEstado = ESTADOS.includes(estadoUrl as PerfilResponse['estado'])
     ? (estadoUrl as PerfilResponse['estado'])
     : undefined;
   const tamano = 10;
-
-  // El buscador busca solo, 300 ms después de la última tecla (o al instante con Enter), igual que Operadores y
-  // Trabajadores: así no se hace un pedido al backend por cada letra. El filtro por estado cambia al instante.
-  const [texto, setTexto] = useState(busqueda); // lo que se escribe
-  const [busquedaPrevia, setBusquedaPrevia] = useState(busqueda);
-  const espera = useRef<number | undefined>(undefined);
-  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador, un enlace), el campo la muestra. Si la mandó
-  // este mismo campo no se toca: quizás ya se siguió escribiendo y se perdería esa letra.
-  const [enviada, setEnviada] = useState(busqueda);
-  if (busqueda !== busquedaPrevia) {
-    setBusquedaPrevia(busqueda);
-    if (busqueda !== enviada) {
-      setEnviada(busqueda);
-      setTexto(busqueda);
-    }
-  }
-  const buscar = (valor: string) => {
-    const q = valor.trim();
-    setEnviada(q);
-    url.cambiar({ q: q || null, pagina: null });
-  };
-  // Al salir de la pantalla se cancela la búsqueda pendiente
-  useEffect(() => () => window.clearTimeout(espera.current), []);
 
   // Perfil seleccionado para el modal de detalle
   const [perfilDetalle, setPerfilDetalle] = useState<PerfilResponse | null>(null);
@@ -84,13 +65,10 @@ export function EmpresasPage() {
   const { data, error, isLoading, isPlaceholderData } = usePerfiles({
     page: pagina,
     size: tamano,
-    q: busqueda,
+    q: buscador.busqueda,
     estado: filtroEstado,
+    sort: orden.sort,
   });
-  // Mientras corre la espera de 300 ms o llega la respuesta, la tabla muestra que está buscando:
-  // si no, quedan a la vista los resultados anteriores sin ningún aviso
-  const buscando = isLoading || isPlaceholderData || texto.trim() !== busqueda.trim();
-
   usePaginaValida(url, pagina, data?.totalPages);
   const aprobarMutation = useAprobarPerfil();
   const rechazarMutation = useRechazarPerfil();
@@ -213,7 +191,7 @@ export function EmpresasPage() {
       : `${perfilDetalle.nombre ?? ''} ${perfilDetalle.apellido ?? ''}`.trim()
     : '';
 
-  const hayFiltrosActivos = Boolean(busqueda.trim() || filtroEstado);
+  const hayFiltrosActivos = Boolean(buscador.busqueda.trim() || filtroEstado);
   const textoVacio = hayFiltrosActivos
     ? 'No se encontraron resultados para los filtros aplicados.'
     : 'No hay Empresas ni Monotributistas registradas aún.';
@@ -222,26 +200,10 @@ export function EmpresasPage() {
     <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}>
       <EncabezadoPagina
         titulo="Empresas y Monotributistas"
+        descripcion="Solicitudes de registro y su estado"
         filtros={
           <>
-        <Input
-          placeholder="Buscar Empresa o Monotributista..."
-          maxLength={100}
-          prefix={<SearchOutlined style={{ color: palette.textSecondary }} />}
-          value={texto}
-          onChange={(e) => {
-            const valor = e.target.value;
-            setTexto(valor);
-            window.clearTimeout(espera.current); // cada tecla reinicia la espera
-            espera.current = window.setTimeout(() => buscar(valor), ESPERA_BUSQUEDA_MS);
-          }}
-          onPressEnter={() => {
-            window.clearTimeout(espera.current);
-            buscar(texto);
-          }}
-          allowClear
-          style={{ flex: '1 1 220px', maxWidth: 360, height: 38, borderRadius: 6 }}
-        />
+        <Buscador buscador={buscador} etiqueta="Buscar Empresa o Monotributista" detalle="por nombre o CUIT/CUIL" />
         <Select<string>
           placeholder="Filtrar por estado"
           value={filtroEstado ?? 'TODOS'}
@@ -270,12 +232,13 @@ export function EmpresasPage() {
         <TablaResponsiva<PerfilResponse>
           columnaTitulo="nombre"
           columnaAcciones="detalle"
+          orden={orden}
           bordered
           className="tabla-redondeada"
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
-          loading={buscando}
+          loading={isLoading || isPlaceholderData || buscador.pendiente}
           scroll={{ x: 860 }}
           locale={{
             emptyText: (

@@ -4,6 +4,7 @@ import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
+import ar.edu.grupo4.accesos.common.paging.TextoBusqueda;
 import ar.edu.grupo4.accesos.common.security.PoliticaPassword;
 import ar.edu.grupo4.accesos.guardia.dto.GuardiaModificarRequest;
 import ar.edu.grupo4.accesos.guardia.dto.GuardiaRequest;
@@ -48,11 +49,11 @@ public class GuardiaService {
         return GuardiaResponse.from(guardia, usuario.getEmail());
     }
 
-    /** Guardias del barrio del Operador, por apellido y nombre, paginados (RNF-08). */
+    /** Guardias del barrio del Operador, paginados y en orden alfabético si no se pide otro (RNF-08). */
     @Transactional(readOnly = true)
-    public PageResponse<GuardiaResponse> listar(Pageable pageable) {
-        Page<Guardia> pagina = guardiaRepository.findByBarrioIdOrderByApellidoAscNombreAscUsuarioIdAsc(
-            usuarioActual.barrioId(), pageable);
+    public PageResponse<GuardiaResponse> listar(String q, Pageable pageable) {
+        Page<Guardia> pagina = guardiaRepository.listarDelBarrio(
+            usuarioActual.barrioId(), TextoBusqueda.normalizar(q), GuardiaRepository.ORDEN_LISTADO.aplicar(pageable));
         // Los emails de toda la página en una sola consulta
         Map<Long, Usuario> cuentas = usuarioService.buscarPorIds(
             pagina.getContent().stream().map(Guardia::getUsuarioId).toList());

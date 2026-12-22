@@ -1,6 +1,7 @@
 package ar.edu.grupo4.accesos.movimiento;
 
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
+import ar.edu.grupo4.accesos.common.paging.TextoBusqueda;
 import ar.edu.grupo4.accesos.movimiento.dto.BarrioFiltroResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.EntidadFiltroResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoFiltros;
@@ -13,9 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.text.Normalizer;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -62,21 +61,8 @@ public class MovimientoService {
      */
     @Transactional(readOnly = true)
     public PageResponse<EntidadFiltroResponse> listarEntidadesFiltro(Long barrioId, String q, Long id, Pageable pageable) {
-        String texto = (q != null && !q.isBlank()) ? escaparLike(sinTildes(q.trim())) : null;
+        String texto = TextoBusqueda.normalizar(q);
         return movimientoRepository.listarEntidadesDelBarrio(barrioId, texto, id, pageable);
-    }
-
-    // Minúsculas y sin tildes, igual que el TRANSLATE de la consulta: "Álvarez" -> "alvarez", "Núñez" -> "nunez"
-    private String sinTildes(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
-    }
-
-    // Lo que escribe la persona se busca como texto: %, _ y la barra no actúan como comodines
-    private String escaparLike(String texto) {
-        return texto
-            .replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_");
     }
 
     /**
@@ -89,9 +75,9 @@ public class MovimientoService {
         return movimientoRepository.consultarHistorialPropio(perfilId, filtros, pageable);
     }
 
-    /** US-31: barrios donde el perfil está habilitado, para el filtro de barrio. */
+    /** US-31: barrios donde el perfil está habilitado o tuvo accesos, para el filtro de barrio. */
     @Transactional(readOnly = true)
-    public List<BarrioFiltroResponse> listarBarriosHabilitados(Long perfilId) {
-        return movimientoRepository.listarBarriosHabilitados(perfilId);
+    public List<BarrioFiltroResponse> listarBarriosDelHistorial(Long perfilId) {
+        return movimientoRepository.listarBarriosDelHistorial(perfilId);
     }
 }

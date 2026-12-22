@@ -38,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -396,7 +397,7 @@ class PerfilServiceTest {
         p.setEstado(EstadoPerfil.PENDIENTE);
 
         Pageable pageable = PageRequest.of(0, 10);
-        when(perfilRepository.listarConFiltros(null, "test", pageable))
+        when(perfilRepository.listarConFiltros(isNull(), eq("test"), any()))
             .thenReturn(new PageImpl<>(List.of(p), pageable, 1));
 
         PageResponse<PerfilResponse> resultado = perfilService.listar(null, "test", pageable);
@@ -410,13 +411,13 @@ class PerfilServiceTest {
     @DisplayName("US-18: búsqueda con porcentaje escapa el comodín para no traer todo")
     void listarPerfilesEscapaPorcentaje() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(perfilRepository.listarConFiltros(null, "\\%", pageable))
+        when(perfilRepository.listarConFiltros(isNull(), eq("\\%"), any()))
             .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
         PageResponse<PerfilResponse> resultado = perfilService.listar(null, "%", pageable);
 
         assertThat(resultado.totalElements()).isZero();
-        verify(perfilRepository).listarConFiltros(null, "\\%", pageable);
+        verify(perfilRepository).listarConFiltros(isNull(), eq("\\%"), any());
     }
 
     @Test
