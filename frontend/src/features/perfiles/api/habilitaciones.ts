@@ -8,8 +8,10 @@ export type PerfilBarrio = ApiSchema<'PerfilBarrioResponse'>;
 
 export type CondicionBarrio = 'HABILITADO' | 'DESHABILITADO';
 
-// US-35: filtros del listado. Sin valor = todos.
+// US-35: filtros del listado (sin valor = todos), búsqueda y orden
 export interface FiltrosPerfilesBarrio {
+  q?: string;
+  sort?: string;
   tipo?: PerfilBarrio['tipo'];
   condicion?: CondicionBarrio;
 }
@@ -17,7 +19,7 @@ export interface FiltrosPerfilesBarrio {
 export const habilitacionesKeys = {
   all: ['barrio', 'perfiles'] as const,
   page: (page: number, size: number, filtros: FiltrosPerfilesBarrio) =>
-    ['barrio', 'perfiles', page, size, filtros.tipo ?? null, filtros.condicion ?? null] as const,
+    ['barrio', 'perfiles', page, size, filtros] as const,
 };
 
 // US-33: Empresas y Monotributistas aprobados con su habilitación en el barrio del Operador.
@@ -28,7 +30,7 @@ async function getPerfilesDelBarrio(
   filtros: FiltrosPerfilesBarrio,
 ): Promise<PageResponse<PerfilBarrio>> {
   const { data } = await httpClient.get<PageResponse<PerfilBarrio>>('/barrio/perfiles', {
-    params: { page: page - 1, size, tipo: filtros.tipo, condicion: filtros.condicion },
+    params: { page: page - 1, size, ...filtros, q: filtros.q || undefined },
   });
   return data;
 }

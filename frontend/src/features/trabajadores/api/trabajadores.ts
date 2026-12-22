@@ -28,6 +28,7 @@ export interface TrabajadoresFiltros {
   q?: string;
   estadoDocumental?: string;
   incluirBajas?: boolean;
+  sort?: string;
 }
 
 // ========================================================================================
@@ -45,14 +46,14 @@ const TRABAJADORES_KEY = ['trabajadores'] as const;
 
 /** GET /api/trabajadores?page=X&size=Y&sort=Z&q=...&estadoDocumental=...&incluirBajas=... — listado paginado con filtros (US-26, US-29, RF-30) */
 async function listarTrabajadores(filtros: TrabajadoresFiltros): Promise<PageResponse<TrabajadorResponse>> {
-  const { page, size = 10, q, estadoDocumental, incluirBajas } = filtros;
+  const { page, size = 10, q, estadoDocumental, incluirBajas, sort = 'nombre,asc' } = filtros;
   // Ant Design numera las páginas desde 1, pero Spring las numera desde 0.
   // La conversión se hace acá para que las páginas no tengan que preocuparse por eso.
   const { data } = await httpClient.get<PageResponse<TrabajadorResponse>>('/trabajadores', {
     params: {
       page: page - 1,
       size,
-      sort: 'nombre,asc',
+      sort,
       ...(q?.trim() ? { q: q.trim() } : {}),
       ...(estadoDocumental ? { estadoDocumental } : {}),
       ...(incluirBajas !== undefined ? { incluirBajas } : {}),

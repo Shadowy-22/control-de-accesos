@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   App,
@@ -6,7 +6,6 @@ import {
   Checkbox,
   Dropdown,
   Flex,
-  Input,
   Modal,
   Pagination,
   Select,
@@ -18,7 +17,6 @@ import {
   EditOutlined,
   EyeOutlined,
   PlusCircleOutlined,
-  SearchOutlined,
   UserAddOutlined,
   UserDeleteOutlined,
 } from '@ant-design/icons';
@@ -37,7 +35,15 @@ import type { ColumnsType } from 'antd/es/table';
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { Buscador } from '../../../shared/components/Buscador';
+import { useBuscador } from '../../../shared/hooks/useBuscador';
+import { useOrden, type CampoOrden } from '../../../shared/hooks/useOrden';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
+
+const CAMPOS_ORDEN: CampoOrden[] = [
+  { campo: 'nombre', etiqueta: 'Nombre' },
+  { campo: 'dni', etiqueta: 'DNI', tipo: 'numero' },
+];
 
 /**
  * US-26: listado paginado de trabajadores.
@@ -55,45 +61,21 @@ export function TrabajadoresPage() {
   const url = useParametrosUrl();
   const pagina = url.numero('pagina', 1);
   const tamano = 10;
-  const busqueda = url.texto('q').slice(0, 100);
   const estadoRaw = url.texto('estado');
   const estado = ['VIGENTE', 'VENCIDO', 'PENDIENTE_CARGA'].includes(estadoRaw) ? estadoRaw : undefined;
   const incluirBajas = url.booleano('bajas', false);
 
-  // Buscador con espera de 300 ms después de la última tecla (o Enter)
-  const [textoBusqueda, setTextoBusqueda] = useState(busqueda);
-  const [prevBusqueda, setPrevBusqueda] = useState(busqueda);
-  const esperaBusqueda = useRef<number | undefined>(undefined);
-
-  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador, un enlace), el campo la muestra. Si la mandó
-  // este mismo campo no se toca: quizás ya se siguió escribiendo y se perdería esa letra.
-  const [enviada, setEnviada] = useState(busqueda);
-  if (busqueda !== prevBusqueda) {
-    setPrevBusqueda(busqueda);
-    if (busqueda !== enviada) {
-      setEnviada(busqueda);
-      setTextoBusqueda(busqueda);
-    }
-  }
-  const buscar = (valor: string) => {
-    const q = valor.trim();
-    setEnviada(q);
-    url.cambiar({ q: q || null, pagina: null });
-  };
-
-  useEffect(() => () => window.clearTimeout(esperaBusqueda.current), []);
+  const buscador = useBuscador(url);
+  const orden = useOrden(url, CAMPOS_ORDEN, 'nombre-asc');
 
   const { data, isLoading, isPlaceholderData, isError, error } = useTrabajadores({
     page: pagina,
     size: tamano,
-    q: busqueda || undefined,
+    q: buscador.busqueda || undefined,
     estadoDocumental: estado,
     incluirBajas,
+    sort: orden.sort,
   });
-  // Mientras corre la espera de 300 ms o llega la respuesta, la tabla muestra que está buscando:
-  // si no, quedan a la vista los resultados anteriores sin ningún aviso
-  const buscando = isLoading || isPlaceholderData || textoBusqueda.trim() !== busqueda.trim();
-
   usePaginaValida(url, pagina, data?.totalPages);
 
   const darDeBaja = useDarDeBajaTrabajador();
@@ -105,11 +87,10 @@ export function TrabajadoresPage() {
   // Modal para confirmar reincorporar (US-27 CA-5)
   const [trabajadorParaReincorporar, setTrabajadorParaReincorporar] = useState<TrabajadorResponse | null>(null);
 
-  const hayFiltrosActivos = Boolean(busqueda.trim() || estado || incluirBajas);
+  const hayFiltrosActivos = Boolean(buscador.busqueda.trim() || estado || incluirBajas);
 
   const limpiarFiltros = () => {
-    setTextoBusqueda('');
-    window.clearTimeout(esperaBusqueda.current);
+    buscador.vaciar();
     url.cambiar({ q: null, estado: null, bajas: null, pagina: null });
   };
 
@@ -250,6 +231,7 @@ export function TrabajadoresPage() {
     <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}>
       <EncabezadoPagina
         titulo="Trabajadores"
+        descripcion="Trabajadores de tu empresa y el estado de su documentación"
         accion={
           <Button
             type="primary"
@@ -263,24 +245,7 @@ export function TrabajadoresPage() {
         filtros={
           <Flex vertical gap={10} style={{ width: '100%' }}>
             <Flex gap={12} align="center" wrap style={{ width: '100%' }}>
-              <Input
-                placeholder="Buscar trabajador..."
-                maxLength={100}
-                prefix={<SearchOutlined style={{ color: palette.textSecondary }} />}
-                value={textoBusqueda}
-                allowClear
-                style={{ flex: '1 1 220px', maxWidth: 360 }}
-                onChange={(e) => {
-                  const valor = e.target.value;
-                  setTextoBusqueda(valor);
-                  window.clearTimeout(esperaBusqueda.current);
-                  esperaBusqueda.current = window.setTimeout(() => buscar(valor), 300);
-                }}
-                onPressEnter={() => {
-                  window.clearTimeout(esperaBusqueda.current);
-                  if (textoBusqueda.trim() !== busqueda.trim()) buscar(textoBusqueda);
-                }}
-              />
+              <Buscador buscador={buscador} etiqueta="Buscar trabajador" detalle="por nombre o DNI" />
               <Select<string>
                 placeholder="Filtrar por estado"
                 value={estado ?? 'TODOS'}
@@ -344,12 +309,13 @@ export function TrabajadoresPage() {
         <TablaResponsiva<TrabajadorResponse>
           columnaTitulo="nombre"
           columnaAcciones="acciones"
+          orden={orden}
           bordered
           className="tabla-redondeada"
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
-          loading={buscando}
+          loading={isLoading || isPlaceholderData || buscador.pendiente}
           locale={{
             emptyText: <EstadoVacio error={isError} mensaje={isError
               ? 'No se pudo cargar la nómina de trabajadores debido a un error del servidor.'
@@ -376,7 +342,6 @@ export function TrabajadoresPage() {
       {/* Modal de confirmación para dar de baja (simétrico según wireframe US-27) */}
       <Modal
         open={trabajadorParaBaja !== null}
-        centered
         onCancel={() => setTrabajadorParaBaja(null)}
         destroyOnHidden
         closable={false}
@@ -410,20 +375,19 @@ export function TrabajadoresPage() {
           level={4}
           style={{ textAlign: 'center', margin: '16px 0 8px 0', fontSize: 18 }}
         >
-          ¿Seguro que quiere dar de baja al trabajador {trabajadorParaBaja?.nombre} {trabajadorParaBaja?.apellido}?
+          ¿Seguro que querés dar de baja al trabajador {trabajadorParaBaja?.nombre} {trabajadorParaBaja?.apellido}?
         </Typography.Title>
         <Typography.Paragraph
           type="secondary"
           style={{ textAlign: 'center', margin: '0 0 16px 0', fontSize: 13 }}
         >
-          Esta acción inhabilitará al trabajador para ingresar a cualquier barrio bajo esta empresa.
+          No podrá ingresar a los barrios con tu empresa. Podrás reincorporarlo más adelante.
         </Typography.Paragraph>
       </Modal>
 
       {/* Modal de confirmación para reincorporar (US-27 CA-5) */}
       <Modal
         open={trabajadorParaReincorporar !== null}
-        centered
         onCancel={() => setTrabajadorParaReincorporar(null)}
         destroyOnHidden
         closable={false}
@@ -456,7 +420,7 @@ export function TrabajadoresPage() {
           level={4}
           style={{ textAlign: 'center', margin: '16px 0 8px 0', fontSize: 18 }}
         >
-          ¿Seguro que quiere reincorporar al trabajador {trabajadorParaReincorporar?.nombre} {trabajadorParaReincorporar?.apellido}?
+          ¿Seguro que querés reincorporar al trabajador {trabajadorParaReincorporar?.nombre} {trabajadorParaReincorporar?.apellido}?
         </Typography.Title>
         <Typography.Paragraph
           type="secondary"

@@ -15,18 +15,26 @@ export const guardiasKeys = {
   detalle: (id: string) => ['guardias', id] as const,
 };
 
-// US-32: Guardias del barrio del Operador, paginados (RNF-08). El orden (apellido y nombre) lo fija el backend.
-async function getGuardias(page: number, size: number): Promise<PageResponse<Guardia>> {
-  // page desde 1, como la Pagination; el backend cuenta desde 0
-  const { data } = await httpClient.get<PageResponse<Guardia>>('/guardias', { params: { page: page - 1, size } });
+export interface FiltrosGuardias {
+  page: number; // desde 1, como la Pagination; el backend cuenta desde 0
+  size: number;
+  q?: string;
+  sort?: string;
+}
+
+// US-32: Guardias del barrio del Operador, paginados (RNF-08), con búsqueda y orden en el backend
+async function getGuardias({ page, size, q, sort }: FiltrosGuardias): Promise<PageResponse<Guardia>> {
+  const { data } = await httpClient.get<PageResponse<Guardia>>('/guardias', {
+    params: { page: page - 1, size, q: q || undefined, sort },
+  });
   return data;
 }
 
-export function useGuardias(page: number, size = 10) {
+export function useGuardias(filtros: FiltrosGuardias) {
   return useQuery({
     // guardiasKeys.all es prefijo: crear, modificar o cambiar el estado de un Guardia vuelve a pedir el listado
-    queryKey: [...guardiasKeys.all, 'listado', page, size],
-    queryFn: () => getGuardias(page, size),
+    queryKey: [...guardiasKeys.all, 'listado', filtros],
+    queryFn: () => getGuardias(filtros),
     placeholderData: (prev) => prev,
   });
 }

@@ -14,6 +14,9 @@ import { palette } from '../../../app/theme';
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { Buscador } from '../../../shared/components/Buscador';
+import { useBuscador } from '../../../shared/hooks/useBuscador';
+import { useOrden, type CampoOrden } from '../../../shared/hooks/useOrden';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
 
 const TIPO_LABEL: Record<PerfilBarrio['tipo'], string> = {
@@ -23,6 +26,11 @@ const TIPO_LABEL: Record<PerfilBarrio['tipo'], string> = {
 
 const TIPOS: PerfilBarrio['tipo'][] = ['EMPRESA', 'MONOTRIBUTISTA'];
 const CONDICIONES: CondicionBarrio[] = ['HABILITADO', 'DESHABILITADO'];
+
+const CAMPOS_ORDEN: CampoOrden[] = [
+  { campo: 'nombre', etiqueta: 'Nombre' },
+  { campo: 'cuitCuil', etiqueta: 'CUIT/CUIL', tipo: 'numero' },
+];
 
 /**
  * US-33: Empresas y Monotributistas aprobados por el Administrador y su estado en el barrio del Operador.
@@ -42,7 +50,14 @@ export function EmpresasBarrioPage() {
   const condicion = CONDICIONES.includes(condicionUrl as CondicionBarrio)
     ? (condicionUrl as CondicionBarrio)
     : undefined;
-  const { data, isLoading, error } = usePerfilesDelBarrio(pagina, tamano, { tipo, condicion });
+  const buscador = useBuscador(url);
+  const orden = useOrden(url, CAMPOS_ORDEN, 'nombre-asc');
+  const { data, isLoading, isPlaceholderData, error } = usePerfilesDelBarrio(pagina, tamano, {
+    q: buscador.busqueda,
+    tipo,
+    condicion,
+    sort: orden.sort,
+  });
 
   // Si la página actual quedó vacía porque se fueron perfiles (por ejemplo, uno suspendido por el Administrador),
   // (o porque se escribió a mano ?pagina=99), vuelve a la última página con datos en lugar de mostrar el mensaje
@@ -97,7 +112,7 @@ export function EmpresasBarrioPage() {
     },
   ];
 
-  const hayFiltrosActivos = Boolean(tipo || condicion);
+  const hayFiltrosActivos = Boolean(buscador.busqueda || tipo || condicion);
   const textoVacio = hayFiltrosActivos
     ? 'No se encontraron resultados con los filtros aplicados' // US-35 CA-2
     : 'Actualmente no existen Empresas ni Monotributistas aprobados para mostrar';
@@ -111,6 +126,7 @@ export function EmpresasBarrioPage() {
         descripcion="Empresas y monotributistas aprobados por el Administrador y su estado en tu barrio"
         filtros={
           <>
+            <Buscador buscador={buscador} etiqueta="Buscar por nombre o CUIT/CUIL" />
             <Select<string>
               aria-label="Filtrar por estado en el barrio"
               value={condicion ?? 'TODOS'}
@@ -146,12 +162,13 @@ export function EmpresasBarrioPage() {
         <TablaResponsiva<PerfilBarrio>
           columnaTitulo="nombre"
           columnaAcciones="acciones"
+          orden={orden}
           bordered
           className="tabla-redondeada"
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
-          loading={isLoading}
+          loading={isLoading || isPlaceholderData || buscador.pendiente}
           scroll={{ x: 880 }}
           locale={{
             // US-33 CA-4

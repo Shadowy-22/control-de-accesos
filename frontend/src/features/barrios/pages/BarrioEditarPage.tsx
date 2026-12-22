@@ -47,7 +47,7 @@ export function BarrioEditarPage() {
   }
 
   return (
-    <PaginaFormulario titulo="Editar Barrio">
+    <PaginaFormulario titulo="Editar Barrio" onVolver={volver}>
       {error && (
         <Flex vertical gap={16} align="center">
           <Alert type="error" showIcon title="No se pudo cargar el barrio" description={getErrorMessage(error)} style={{ width: '100%' }} />

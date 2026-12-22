@@ -6,7 +6,7 @@ import { usePantalla } from '../hooks/usePantalla';
 /**
  * T-07: encabezado igual en todas las pantallas con listado.
  *
- *   Fila 1: título (y una descripción debajo, si hay) a la izquierda; la acción principal a la derecha.
+ *   Fila 1: título, con una descripción debajo, a la izquierda; la acción principal a la derecha.
  *   Fila 2: búsqueda y filtros, si hay.
  *
  * En el celular la acción baja debajo del título y ocupa todo el ancho (más fácil de tocar), y los filtros
@@ -14,6 +14,7 @@ import { usePantalla } from '../hooks/usePantalla';
  *
  *   <EncabezadoPagina
  *     titulo="Guardias"
+ *     descripcion="Guardias de tu barrio: alta, datos y habilitación para operar en la garita"
  *     accion={<Button type="primary">Nuevo Guardia</Button>}
  *     filtros={<Select ... />}
  *   />
@@ -26,7 +27,8 @@ export function EncabezadoPagina({
   style,
 }: {
   titulo: ReactNode;
-  descripcion?: ReactNode;
+  /** Qué es la pantalla, en una frase corta y sin punto final. Obligatoria: así la tienen todas */
+  descripcion: ReactNode;
   accion?: ReactNode;
   filtros?: ReactNode;
   style?: CSSProperties;
@@ -43,11 +45,9 @@ export function EncabezadoPagina({
           >
             {titulo}
           </Typography.Title>
-          {descripcion && (
-            <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-              {descripcion}
-            </Typography.Paragraph>
-          )}
+          <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
+            {descripcion}
+          </Typography.Paragraph>
         </div>
         {/* En el celular el botón ocupa todo el ancho (clase en index.css) */}
         {accion && <div className={esCelular ? 'encabezado-accion-celular' : undefined}>{accion}</div>}

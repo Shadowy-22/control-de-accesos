@@ -7,6 +7,7 @@ import { nombreConUbicacion, useAsignarOperador, useBarrio, useReemplazarOperado
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { PATHS } from '../../../routes/paths';
 import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
+import { useAvisoCuentaCreada } from '../../demo/useAvisoCuentaCreada';
 import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 const { Text } = Typography;
@@ -20,6 +21,7 @@ const { Text } = Typography;
 export function OperadorNuevoPage() {
   const navigate = useNavigate();
   const { message, modal } = AntdApp.useApp();
+  const avisarCuentaCreada = useAvisoCuentaCreada();
   const [form] = Form.useForm();
   const [params] = useSearchParams();
   const barrioParam = params.get('barrio');
@@ -44,13 +46,28 @@ export function OperadorNuevoPage() {
     try {
       if (barrio && reemplazo) {
         await crearYReemplazar.mutateAsync({ nuevoOperador: values });
-        message.success(`Operador creado y reemplazado. ${values.nombre} ${values.apellido} es ahora el Operador de ${barrio.nombre}.`);
+        avisarCuentaCreada({
+          titulo: 'Operador creado y reemplazado',
+          detalle: `${values.nombre} ${values.apellido} es ahora el Operador de ${barrio.nombre}.`,
+          email: values.email,
+          // El reemplazo no cambia el estado del barrio, y en uno Inactivo el Operador no puede entrar
+          falta: barrio.estado === 'INACTIVO' ? 'El barrio está Inactivo: activalo para que pueda entrar.' : undefined,
+        });
       } else if (barrio) {
         await crearYAsignar.mutateAsync({ nuevoOperador: values });
-        message.success(`Operador creado y asignado. ${barrio.nombre} quedó Activo.`);
+        avisarCuentaCreada({
+          titulo: 'Operador creado y asignado',
+          detalle: `${barrio.nombre} quedó Activo.`,
+          email: values.email,
+        });
       } else {
         await crear.mutateAsync(values);
-        message.success('Operador creado. Queda disponible hasta que se le asigne un barrio.');
+        avisarCuentaCreada({
+          titulo: 'Operador creado',
+          detalle: 'Queda disponible hasta que se le asigne un barrio.',
+          email: values.email,
+          falta: 'Mientras tanto no puede entrar: asignáselo en Barrios privados.',
+        });
       }
       volver();
     } catch (error) {
@@ -89,7 +106,7 @@ export function OperadorNuevoPage() {
             : null;
 
   return (
-    <PaginaFormulario titulo="Nuevo Operador">
+    <PaginaFormulario titulo="Nuevo Operador" onVolver={volver}>
       {/* Mismo formato que "No se pudo cargar el barrio" en Editar barrio: título, motivo y salida */}
       {problemaConElBarrio && (
         <Flex vertical gap={16} align="center">

@@ -10,7 +10,7 @@ import { PATHS } from '../../../routes/paths';
 
 const { Text } = Typography;
 
-// US-14: "Reemplazar Operador" en la columna "Op. Asignado" de un barrio con Operador (Activo o Inactivo).
+// US-14: "Reemplazar Operador" en la columna "Operador asignado" de un barrio con Operador (Activo o Inactivo).
 // Abre el mismo desplegable de US-45 (disponibles, con búsqueda y "Crear un nuevo Operador"); elegir uno pide
 // confirmar y, al confirmar, el backend hace el cambio en una sola operación: el anterior queda disponible y sin
 // sesión, y el barrio nunca queda sin Operador ni con dos. "Crear un nuevo Operador" lleva a Nuevo Operador con el

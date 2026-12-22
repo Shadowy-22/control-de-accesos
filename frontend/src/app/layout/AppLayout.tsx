@@ -3,12 +3,13 @@ import { Button, Drawer, Flex, Layout, Menu, Typography } from 'antd';
 import { MenuOutlined } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { getMenuItemsFor } from './menuItems';
+import { Identidad } from './Identidad';
 import { useCurrentUser } from '../../features/auth/api/useCurrentUser';
 import { BotonCambiarPassword } from '../../features/auth/components/BotonCambiarPassword';
 import { BotonCerrarSesion } from '../../features/auth/components/BotonCerrarSesion';
 import { Logo } from '../../shared/components/Logo';
-import { ROL_LABEL } from '../../shared/types/rol';
 import { AvisoDemo } from '../../features/demo/AvisoDemo';
+import { ESPACIO_GUIA } from '../../shared/lib/demo';
 import { palette } from '../theme';
 import { usePantalla } from '../../shared/hooks/usePantalla';
 
@@ -16,12 +17,12 @@ const { Header, Sider, Content } = Layout;
 
 /**
  * Layout de las pantallas autenticadas (wireframes): logo, menú lateral según los roles del usuario,
- * cerrar sesión abajo y el rol arriba a la derecha. Es el mismo para todos; solo cambian las opciones.
+ * cerrar sesión abajo y quién inició sesión arriba a la derecha. Es el mismo para todos; solo cambian las opciones.
  *
  * T-07 (RNF-05), tres modos según el ancho de la pantalla (puntos de corte de Ant Design):
  * - Escritorio (lg, 992 px o más): menú lateral completo, con nombres.
  * - Tablet (md, de 768 a 991 px): menú lateral angosto, solo íconos; el nombre aparece al pasar el mouse.
- * - Celular (menos de 768 px): barra superior fija con el botón de menú, el logo y el rol; el menú se abre como
+ * - Celular (menos de 768 px): barra superior fija con el botón de menú, el logo y el nombre; el menú se abre como
  *   panel desde la izquierda.
  */
 export function AppLayout() {
@@ -30,7 +31,6 @@ export function AppLayout() {
   const user = useCurrentUser();
   const { esCelular, esEscritorio } = usePantalla();
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const rol = user?.roles.map((r) => ROL_LABEL[r]).join(' / ');
 
   const items = getMenuItemsFor(user?.roles ?? []).map((item) => ({
     key: item.path,
@@ -47,6 +47,7 @@ export function AppLayout() {
           <Typography.Text strong style={{ fontSize: 16, color: palette.sidebarTextActive }}>Control de Accesos</Typography.Text>
         )}
       </Flex>
+      {esCelular && <Identidad en="menu" />}
       <Menu
         theme="dark"
         mode="inline"
@@ -94,7 +95,7 @@ export function AppLayout() {
       )}
       <Layout>
         {esCelular ? (
-          // Barra superior del celular: el botón de menú junto al logo y el nombre, como en cualquier app
+          // Barra superior del celular: el botón de menú junto al logo y quién inició sesión, como en cualquier app
           <Header
             style={{
               position: 'sticky',
@@ -104,7 +105,7 @@ export function AppLayout() {
               alignItems: 'center',
               gap: 8,
               height: 56,
-              paddingInline: 8,
+              paddingInline: '8px 16px',
               background: palette.surface,
               borderBottom: `1px solid ${palette.border}`,
               lineHeight: 'normal',
@@ -112,14 +113,7 @@ export function AppLayout() {
           >
             <Button type="text" icon={<MenuOutlined />} onClick={() => setMenuAbierto(true)} aria-label="Abrir menú" />
             <Logo size={28} />
-            <Typography.Text strong ellipsis style={{ flex: 1, fontSize: 15, color: palette.text }}>
-              Control de Accesos
-            </Typography.Text>
-            {rol && (
-              <Typography.Text ellipsis style={{ maxWidth: '40%', color: palette.textSecondary, fontSize: 13 }}>
-                {rol}
-              </Typography.Text>
-            )}
+            <Identidad en="barra" />
           </Header>
         ) : (
           <Header
@@ -132,15 +126,18 @@ export function AppLayout() {
               height: 'auto',
               paddingTop: 24,
               paddingBottom: 8,
+              lineHeight: 'normal',
             }}
           >
-            {rol && <Typography.Text style={{ fontWeight: 600, color: palette.text, fontSize: 16 }}>{rol}</Typography.Text>}
+            <Identidad en="encabezado" />
           </Header>
         )}
         <Content
           style={{
             // Márgenes: 16 px en el celular, 24 en tablet y 32 en escritorio
-            padding: esCelular ? '16px 16px 20px' : esEscritorio ? '0 32px 24px' : '0 24px 24px',
+            padding: esCelular
+              ? `16px 16px ${20 + ESPACIO_GUIA}px`
+              : `0 ${esEscritorio ? 32 : 24}px ${24 + ESPACIO_GUIA}px`,
             display: 'flex',
             flexDirection: 'column',
             flex: 1,

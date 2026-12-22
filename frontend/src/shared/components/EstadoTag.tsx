@@ -9,6 +9,8 @@ const ESTADOS = {
   VIGENTE: { label: 'Vigente', tono: 'exito' },
   VENCIDO: { label: 'Vencido', tono: 'error' },
   PENDIENTE_CARGA: { label: 'Pendiente de carga', tono: 'aviso' },
+  // Archivo elegido o borrado que todavía no se envió (falta "Guardar cambios")
+  SIN_GUARDAR: { label: 'Sin guardar', tono: 'marca' },
   // Solicitud de Empresa / Monotributista (RF-04)
   PENDIENTE: { label: 'Pendiente de aprobación', tono: 'aviso' },
   APROBADO: { label: 'Aprobado', tono: 'exito' },

@@ -11,7 +11,7 @@ interface SelectorOperadorProps {
   placeholder?: string;
   disabled?: boolean;
   loading?: boolean;
-  // Ancho del desplegable: 190 en la columna "Op. Asignado" del listado; "100%" dentro de una ventana
+  // Ancho del desplegable: 190 en la columna "Operador asignado" del listado; "100%" dentro de una ventana
   ancho?: number | string;
   // Se llama con el Operador elegido de la lista de disponibles
   onSeleccionar: (operador: OperadorListado) => void;
@@ -70,7 +70,8 @@ export function SelectorOperador({
       value={null}
       // Abierto, el campo invita a escribir: así se entiende que se puede buscar más allá de lo que se ve
       placeholder={abierto ? 'Escribí para buscar' : placeholder}
-      style={{ width: ancho }}
+      // maxWidth: en la tarjeta del celular hay menos lugar que en la columna
+      style={{ width: ancho, maxWidth: '100%' }}
       loading={loading || (abierto && buscando)}
       disabled={disabled}
       popupMatchSelectWidth={false}

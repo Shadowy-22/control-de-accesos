@@ -114,7 +114,16 @@ export function LoginPage() {
               { type: 'email', message: 'Ingresá un email válido' },
             ]}
           >
-            <Input placeholder="Ingresá tu email" autoComplete="username" inputMode="email" maxLength={255} />
+            {/* En la demo el formulario se abre con un botón: el cursor ya queda en el email, y la pantalla baja hasta
+                que se ve también "Ingresar" */}
+            <Input
+              autoFocus={ES_DEMO}
+              placeholder="Ingresá tu email"
+              autoComplete="username"
+              inputMode="email"
+              maxLength={255}
+              style={ES_DEMO ? { scrollMarginBottom: 280 } : undefined}
+            />
           </Form.Item>
 
           <Form.Item
