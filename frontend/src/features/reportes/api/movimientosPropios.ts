@@ -12,6 +12,7 @@ export interface FiltrosHistorialPropio {
   hasta?: string;
   dni?: string;
   barrioId?: number;
+  sort?: string;
 }
 
 /** US-31 y US-46: historial de accesos propio (el perfil lo toma el backend de la sesión). */
@@ -26,6 +27,7 @@ export function useHistorialPropio(pagina: number, tamano: number, filtros: Filt
       if (filtros.hasta) params.set('hasta', filtros.hasta);
       if (filtros.dni) params.set('dni', filtros.dni);
       if (filtros.barrioId) params.set('barrioId', String(filtros.barrioId));
+      if (filtros.sort) params.set('sort', filtros.sort);
 
       const { data } = await httpClient.get<PaginaMovimientosPropios>(`/propio/movimientos?${params.toString()}`);
       return data;
@@ -33,8 +35,11 @@ export function useHistorialPropio(pagina: number, tamano: number, filtros: Filt
   });
 }
 
-/** US-31: barrios donde la Empresa está habilitada, para el filtro. Solo se pide si se va a mostrar el filtro. */
-export function useBarriosHabilitados(habilitado: boolean) {
+/**
+ * US-31: barrios para el filtro del historial: donde la Empresa está habilitada y donde ya no, pero tiene accesos
+ * registrados. Solo se pide si se va a mostrar el filtro.
+ */
+export function useBarriosDelHistorial(habilitado: boolean) {
   return useQuery({
     queryKey: ['historial-propio', 'barrios'],
     queryFn: async () => {

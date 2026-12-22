@@ -6,7 +6,6 @@ import {
   Avatar,
   Button,
   Card,
-  DatePicker,
   Divider,
   Flex,
   Form,
@@ -23,7 +22,7 @@ import {
   UploadOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router';
-import dayjs, { type Dayjs } from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import {
   subirDocumento,
   subirFoto,
@@ -35,7 +34,14 @@ import { reglaNombre } from '../../../shared/lib/nombre';
 import { PATHS } from '../../../routes/paths';
 import { palette } from '../../../app/theme';
 import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
+import { usePantalla } from '../../../shared/hooks/usePantalla';
+import { CampoVencimiento } from '../components/CampoVencimiento';
+import { TituloDocumento } from '../components/TituloDocumento';
+import { ES_DEMO } from '../../../shared/lib/demo';
+import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
 import { AvisoArchivosDemo } from '../../demo/AvisoArchivosDemo';
+import { ventanaConCalendario } from '../ventanaConCalendario';
+import { yaVencio } from '../yaVencio';
 
 /**
  * US-25: Registrar trabajador.
@@ -47,7 +53,9 @@ import { AvisoArchivosDemo } from '../../demo/AvisoArchivosDemo';
  */
 export function TrabajadorNuevoPage() {
   const navigate = useNavigate();
+  const volver = () => navigate(rutaListado(PATHS.trabajadores));
   const { message } = App.useApp();
+  const { esCelular } = usePantalla();
   const [form] = Form.useForm();
   const crear = useCrearTrabajador();
 
@@ -206,7 +214,11 @@ export function TrabajadorNuevoPage() {
         });
       }
 
-      message.success('Trabajador registrado exitosamente');
+      message.success(
+        artFile || seguroFile
+          ? 'Trabajador registrado exitosamente'
+          : 'Trabajador registrado. Para que pueda ingresar, falta cargar su documentación.',
+      );
       // Al crear, el listado sin filtros: así se ve el nuevo
       navigate(PATHS.trabajadores);
     } catch (error) {
@@ -232,11 +244,13 @@ export function TrabajadorNuevoPage() {
   const isSubmitting = crear.isPending || guardandoArchivos;
 
   return (
-    <Flex vertical align="center" style={{ width: '100%', padding: '24px 0' }}>
-      <Card style={{ width: '100%', maxWidth: 540, borderRadius: 8 }}>
-        <Typography.Title level={2} style={{ textAlign: 'center', marginTop: 0, marginBottom: 24 }}>
-          Nuevo trabajador
-        </Typography.Title>
+    <>
+      <PaginaFormulario titulo="Nuevo trabajador" onVolver={volver}>
+        {/* Arriba de todo: hay que saberlo antes de completar el formulario, no al llegar a la documentación */}
+        <AvisoArchivosDemo
+          consecuencia="El trabajador se registra igual, pero sin documentación la garita no lo deja ingresar."
+          style={{ marginBottom: 20 }}
+        />
 
         {(crear.isError || errorArchivos) && (
           <Alert
@@ -291,11 +305,6 @@ export function TrabajadorNuevoPage() {
           </Form.Item>
 
           <Divider style={{ margin: '20px 0' }} />
-
-          <AvisoArchivosDemo
-            consecuencia="El trabajador se registra igual, pero sin documentación la garita no lo deja ingresar."
-            style={{ marginBottom: 20 }}
-          />
 
           {/* Foto de perfil (opcional) */}
           <Form.Item label="Foto de perfil">
@@ -357,18 +366,27 @@ export function TrabajadorNuevoPage() {
           <Typography.Title level={5} style={{ margin: 0, marginBottom: 4 }}>
             Documentación
           </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 16 }}>
-            Podés registrar al trabajador ahora y adjuntar o renovar los comprobantes más adelante. El ingreso en garita requiere ART y/o Seguro de Vida vigente y ninguna póliza vencida.
-          </Typography.Text>
+          {/* En la demo no se puede cargar ni ahora ni después (lo dice el aviso de arriba): queda solo la regla */}
+          {ES_DEMO ? (
+            <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 16 }}>
+              El trabajador necesita al menos una póliza vigente y ninguna vencida para ingresar a los barrios.
+            </Typography.Paragraph>
+          ) : (
+            <Alert
+              type="warning"
+              showIcon
+              title="Podés registrarlo ahora y cargarla después, pero hasta entonces la garita no lo deja ingresar: necesita al menos una póliza vigente y ninguna vencida."
+              style={{ marginBottom: 16 }}
+            />
+          )}
 
           {/* Bloque ART */}
           <Card size="small" style={{ marginBottom: 16, background: palette.tableHeader }}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
-              Póliza de ART
-            </Typography.Text>
+            <div style={{ marginBottom: 8 }}><TituloDocumento nombre="Póliza de ART" /></div>
             {artFile ? (
               <Flex vertical gap={8}>
-                <Flex gap={8}>
+                {/* En el celular no entran los dos en un renglón: Quitar baja */}
+                <Flex gap={8} wrap={esCelular}>
                   <Upload
                     accept=".pdf"
                     showUploadList={false}
@@ -383,6 +401,7 @@ export function TrabajadorNuevoPage() {
                   <Button
                     danger
                     icon={<DeleteOutlined />}
+                    style={{ flexGrow: esCelular ? 1 : 0 }}
                     onClick={() => {
                       setArtFile(null);
                       setArtFecha(null);
@@ -402,7 +421,7 @@ export function TrabajadorNuevoPage() {
                     onClick={() => handleAbrirEditarFecha('ART')}
                     style={{ padding: 0, height: 'auto', fontSize: 13 }}
                   >
-                    Vence: {artFecha?.format('DD/MM/YYYY')}
+                    {artFecha && yaVencio(artFecha) ? 'Venció' : 'Vence'}: {artFecha?.format('DD/MM/YYYY')}
                   </Button>
                 </Flex>
               </Flex>
@@ -427,12 +446,11 @@ export function TrabajadorNuevoPage() {
 
           {/* Bloque Seguro de Vida */}
           <Card size="small" style={{ marginBottom: 20, background: palette.tableHeader }}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
-              Seguro de Vida
-            </Typography.Text>
+            <div style={{ marginBottom: 8 }}><TituloDocumento nombre="Seguro de Vida" /></div>
             {seguroFile ? (
               <Flex vertical gap={8}>
-                <Flex gap={8}>
+                {/* En el celular no entran los dos en un renglón: Quitar baja */}
+                <Flex gap={8} wrap={esCelular}>
                   <Upload
                     accept=".pdf"
                     showUploadList={false}
@@ -447,6 +465,7 @@ export function TrabajadorNuevoPage() {
                   <Button
                     danger
                     icon={<DeleteOutlined />}
+                    style={{ flexGrow: esCelular ? 1 : 0 }}
                     onClick={() => {
                       setSeguroFile(null);
                       setSeguroFecha(null);
@@ -466,7 +485,7 @@ export function TrabajadorNuevoPage() {
                     onClick={() => handleAbrirEditarFecha('SEGURO_VIDA')}
                     style={{ padding: 0, height: 'auto', fontSize: 13 }}
                   >
-                    Vence: {seguroFecha?.format('DD/MM/YYYY')}
+                    {seguroFecha && yaVencio(seguroFecha) ? 'Venció' : 'Vence'}: {seguroFecha?.format('DD/MM/YYYY')}
                   </Button>
                 </Flex>
               </Flex>
@@ -490,7 +509,7 @@ export function TrabajadorNuevoPage() {
           </Card>
 
           {/* Botones de acción */}
-          <Flex vertical align="center" gap={16} style={{ marginTop: 24 }}>
+          <Flex vertical align="center" gap={12} style={{ marginTop: 24 }}>
             <Button
               type="primary"
               htmlType="submit"
@@ -499,21 +518,18 @@ export function TrabajadorNuevoPage() {
             >
               Registrar trabajador
             </Button>
-            <Typography.Link
-              onClick={() => navigate(rutaListado(PATHS.trabajadores))}
-              style={{ fontSize: 13, color: palette.textSecondary }}
-            >
-              Volver
-            </Typography.Link>
+            <Button block onClick={volver} disabled={isSubmitting}>
+              Cancelar
+            </Button>
           </Flex>
         </Form>
-      </Card>
+      </PaginaFormulario>
 
       {/* Modal para indicar fecha de vencimiento (wireframe) */}
       <Modal
-        title="Indique fecha de vencimiento"
+        title="Indicá la fecha de vencimiento"
         open={modalDocTipo !== null}
-        centered
+        {...ventanaConCalendario(212, 493)}
         onCancel={handleCancelarModalFecha}
         destroyOnHidden
         footer={
@@ -545,25 +561,9 @@ export function TrabajadorNuevoPage() {
               Archivo: {modalPendingFile.name}
             </Typography.Text>
           )}
-          <DatePicker
-            size="large"
-            format="DD/MM/YYYY"
-            placeholder="DD/MM/AAAA"
-            value={modalFecha}
-            onChange={(date) => setModalFecha(date)}
-            style={{ width: '100%' }}
-            autoFocus
-          />
-          {modalFecha && modalFecha.isBefore(dayjs().startOf('day')) && (
-            <Alert
-              type="warning"
-              showIcon
-              title="La fecha ingresada ya venció. El estado documental quedará en 'Vencido' y no habilitará el ingreso en garita hasta que se renueve."
-              style={{ fontSize: 12 }}
-            />
-          )}
+          <CampoVencimiento value={modalFecha} onChange={setModalFecha} autoFocus />
         </Flex>
       </Modal>
-    </Flex>
+    </>
   );
 }

@@ -64,13 +64,12 @@ export function BotonCerrarSesion({
         open={confirmando}
         onCancel={() => setConfirmando(false)}
         footer={null}
-        centered
         width={360}
         aria-labelledby="titulo-cerrar-sesion"
       >
         <Flex vertical align="center" gap={24} style={{ padding: '16px 8px 8px' }}>
           <Typography.Title id="titulo-cerrar-sesion" level={4} style={{ textAlign: 'center', margin: 0 }}>
-            ¿Seguro que quiere Cerrar Sesión?
+            ¿Seguro que querés Cerrar Sesión?
           </Typography.Title>
           <Flex vertical gap={12} style={{ width: '100%' }}>
             <Button size="large" block onClick={() => setConfirmando(false)}>

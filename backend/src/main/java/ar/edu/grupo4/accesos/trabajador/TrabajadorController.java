@@ -87,7 +87,7 @@ public class TrabajadorController {
      *
      * @PageableDefault define los valores si el frontend no envía ninguno:
      *   - size = 10 (10 filas por página, coincide con el wireframe)
-     *   - sort = {"nombre", "apellido"} (orden alfabético por defecto, RNF-08)
+     * Sin ?sort=, el orden es alfabético (RNF-08): lo define TrabajadorRepository.ORDEN_LISTADO.
      */
     @GetMapping
     @Operation(summary = "Listar los trabajadores, paginado y con filtros")
@@ -95,7 +95,7 @@ public class TrabajadorController {
             @RequestParam(required = false) @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String q,
             @RequestParam(required = false) EstadoDocumental estadoDocumental,
             @RequestParam(required = false) Boolean incluirBajas,
-            @PageableDefault(size = 10, sort = {"nombre", "apellido"}) Pageable pageable) {
+            @PageableDefault(size = 10) Pageable pageable) {
 
         return trabajadorService.listar(
             q,

@@ -50,7 +50,8 @@ public class MovimientoController {
     ) {
         Long barrioId = usuarioActual.barrioId();
         MovimientoFiltros filtros = new MovimientoFiltros(desde, hasta, dni, perfilId);
-        return movimientoService.consultarHistorial(barrioId, filtros, OrdenPermitido.validar(pageable, Set.of()));
+        return movimientoService.consultarHistorial(barrioId, filtros,
+            OrdenPermitido.validar(pageable, Set.of("fechaHora", "trabajador", "dni", "entidad")));
     }
 
     @GetMapping("/entidades")

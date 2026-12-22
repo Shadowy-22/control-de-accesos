@@ -6,10 +6,10 @@ import type { Operador } from '../../operadores/api/operadores';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { PATHS } from '../../../routes/paths';
 
-// US-45: columna "Op. Asignado" de un barrio sin Operador. Elegir un Operador disponible pide confirmar (CA-4) y,
+// US-45: columna "Operador asignado" de un barrio sin Operador. Elegir un Operador disponible pide confirmar (CA-4) y,
 // al confirmar, lo asigna y activa el barrio; después solo se cambia reemplazándolo (US-14).
 // "Crear un nuevo Operador" lleva a Nuevo Operador indicando el barrio, donde se crea y se asigna en un solo paso.
-export function AsignarOperadorSelect({ barrio }: { barrio: Barrio }) {
+export function AsignarOperadorSelect({ barrio, placeholder }: { barrio: Barrio; placeholder?: string }) {
   const navigate = useNavigate();
   const { message, modal } = AntdApp.useApp();
   const asignar = useAsignarOperador(barrio.id);
@@ -34,6 +34,7 @@ export function AsignarOperadorSelect({ barrio }: { barrio: Barrio }) {
 
   return (
     <SelectorOperador
+      placeholder={placeholder}
       loading={asignar.isPending}
       disabled={asignar.isPending}
       onSeleccionar={confirmarAsignacion}

@@ -11,21 +11,35 @@ import { useCambiarEstadoGuardia, useGuardias, type Guardia } from '../api/guard
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { Buscador } from '../../../shared/components/Buscador';
+import { useBuscador } from '../../../shared/hooks/useBuscador';
+import { useOrden, type CampoOrden } from '../../../shared/hooks/useOrden';
 import { NombreBarrioOperador } from '../../barrios/components/NombreBarrioOperador';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
 
 const TAMANO_PAGINA = 10;
 
+const CAMPOS_ORDEN: CampoOrden[] = [
+  { campo: 'nombre', etiqueta: 'Nombre' },
+  { campo: 'email', etiqueta: 'Email' },
+];
 
-// US-32: Guardias del barrio del Operador, paginados y en orden alfabético (RNF-08). La página va en la dirección
-// (?pagina=2): al recargar o al volver de Editar, el listado sigue donde estaba.
+// US-32: Guardias del barrio del Operador, paginados (RNF-08), con búsqueda y orden por columna. Todo va en la
+// dirección (?pagina=2&q=ana): al recargar o al volver de Editar, el listado sigue donde estaba.
 // Las acciones por fila van en el menú "⋯" con solo las que corresponden al estado del Guardia.
 export function GuardiasPage() {
   const navigate = useNavigate();
   const { message, modal } = AntdApp.useApp();
   const url = useParametrosUrl();
   const pagina = url.numero('pagina', 1);
-  const { data, error, isLoading } = useGuardias(pagina, TAMANO_PAGINA);
+  const buscador = useBuscador(url);
+  const orden = useOrden(url, CAMPOS_ORDEN, 'nombre-asc');
+  const { data, error, isLoading, isPlaceholderData } = useGuardias({
+    page: pagina,
+    size: TAMANO_PAGINA,
+    q: buscador.busqueda,
+    sort: orden.sort,
+  });
   // Si la página quedó vacía (se fueron Guardias) o se escribió a mano ?pagina=99, va a la última con datos
   usePaginaValida(url, pagina, data?.totalPages);
   const cambiarEstado = useCambiarEstadoGuardia();
@@ -51,7 +65,7 @@ export function GuardiasPage() {
       return;
     }
     modal.confirm({
-      title: '¿Desea deshabilitar al Guardia?',
+      title: '¿Querés deshabilitar al Guardia?',
       content: 'No podrá iniciar sesión ni operar. Podrás habilitarlo de nuevo más adelante.',
       okText: 'Deshabilitar Guardia',
       cancelText: 'Cancelar',
@@ -108,25 +122,31 @@ export function GuardiasPage() {
           descripcion="Guardias de tu barrio: alta, datos y habilitación para operar en la garita"
           style={{ marginBottom: 0 }}
           accion={<Button type="primary" onClick={() => navigate(PATHS.guardiaNuevo)}>Nuevo Guardia</Button>}
+          filtros={<Buscador buscador={buscador} etiqueta="Buscar Guardia" detalle="por nombre o email" />}
         />
 
         <div style={{ backgroundColor: palette.surface, borderRadius: 8 }}>
           <TablaResponsiva<Guardia>
             columnaTitulo="nombre"
             columnaAcciones="acciones"
+            orden={orden}
             bordered
             className="tabla-redondeada"
             rowKey="id"
             columns={columnas}
             dataSource={data?.content ?? []}
-            loading={isLoading}
+            loading={isLoading || isPlaceholderData || buscador.pendiente}
             scroll={{ x: 640 }}
             pagination={false}
             locale={{
               // US-32 CA-9
               emptyText: (
                 <EstadoVacio error={Boolean(error)} mensaje={<>
-                  {error ? getErrorMessage(error) : 'Actualmente no existen Guardias creados para el barrio privado'}
+                  {error
+                    ? getErrorMessage(error)
+                    : buscador.busqueda
+                      ? 'No se encontraron resultados con los filtros aplicados'
+                      : 'Actualmente no existen Guardias creados para el barrio privado'}
                 </>} />
               ),
             }}

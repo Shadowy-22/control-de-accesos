@@ -14,13 +14,16 @@ import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { usePaginaValida, useParametrosUrl } from '../../../shared/hooks/useParametrosUrl';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { Buscador } from '../../../shared/components/Buscador';
+import { useBuscador } from '../../../shared/hooks/useBuscador';
+import { useOrden, type CampoOrden } from '../../../shared/hooks/useOrden';
 
 const { Text } = Typography;
 
 // Ancho mínimo de la tabla: por debajo se desplaza de costado en lugar de apretar las columnas. Las columnas de
-// contenido corto (Op. Asignado, Estado, Acción) tienen ancho fijo; las de texto se reparten el resto, así en una
+// contenido corto (Operador asignado, Estado, Acción) tienen ancho fijo; las de texto se reparten el resto, así en una
 // pantalla ancha el espacio va a los textos y no queda aire entre columnas cortas.
-const ANCHO_MINIMO_TABLA = 950;
+const ANCHO_MINIMO_TABLA = 930;
 
 // Selector de estado del listado (RF-34). Filtra el backend: con el paginado, el navegador solo tiene una página.
 type FiltroBarrios = 'TODOS' | FiltroBarrio;
@@ -34,15 +37,22 @@ const OPCIONES_FILTRO: { value: FiltroBarrios; label: string }[] = [
 
 const TAMANO_PAGINA = 10;
 
-// US-10: listado de barrios privados (Administrador), paginado (RNF-08) y en orden alfabético desde el backend.
-// La página y el filtro van en la dirección (?pagina=2&filtro=ACTIVO): al recargar o al volver de Editar, siguen.
-// US-45: filtro "Sin Operador" y asignación del Operador desde la columna "Op. Asignado".
+const CAMPOS_ORDEN: CampoOrden[] = [
+  { campo: 'nombre', etiqueta: 'Barrio' },
+  { campo: 'localidad', columna: 'ubicacion', etiqueta: 'Localidad' },
+  { campo: 'direccion', etiqueta: 'Dirección' },
+  { campo: 'operador', etiqueta: 'Operador' },
+];
+
+// US-10: listado de barrios privados (Administrador), paginado (RNF-08), con búsqueda y orden por columna.
+// Todo va en la dirección (?pagina=2&filtro=ACTIVO&q=pilar): al recargar o al volver de Editar, sigue igual.
+// US-45: filtro "Sin Operador" y asignación del Operador desde la columna "Operador asignado".
 //
 // Cómo quedan las acciones (propuesta del grupo, el wireframe está desactualizado en esta pantalla):
-// - "Op. Asignado": sin Operador, el desplegable para asignarlo (US-45); con Operador, su nombre y el ícono
+// - "Operador asignado": sin Operador, el desplegable para asignarlo (US-45); con Operador, su nombre y el ícono
 //   "Reemplazar Operador" (US-14).
 // - "Estado": interruptor con el texto adentro, "Activo" (verde) / "Inactivo" (gris) (US-12). Que el barrio no tiene
-//   Operador ya lo muestra "Op. Asignado", así que no se repite acá.
+//   Operador ya lo muestra "Operador asignado", así que no se repite acá.
 // - "Acción": el lápiz "Editar barrio" (US-11). Si se suman más acciones por barrio, se vuelve a un menú "⋯".
 export function BarriosPage() {
   const navigate = useNavigate();
@@ -52,7 +62,15 @@ export function BarriosPage() {
   // Solo valores conocidos: un ?filtro=cualquiera se toma como "Todos"
   const filtroUrl = url.texto('filtro');
   const filtro: FiltroBarrios = OPCIONES_FILTRO.some((o) => o.value === filtroUrl) ? (filtroUrl as FiltroBarrios) : 'TODOS';
-  const { data, error, isLoading } = useBarrios(pagina, TAMANO_PAGINA, filtro === 'TODOS' ? undefined : filtro);
+  const buscador = useBuscador(url);
+  const orden = useOrden(url, CAMPOS_ORDEN, 'nombre-asc');
+  const { data, error, isLoading, isPlaceholderData } = useBarrios({
+    page: pagina,
+    size: TAMANO_PAGINA,
+    q: buscador.busqueda,
+    filtro: filtro === 'TODOS' ? undefined : filtro,
+    sort: orden.sort,
+  });
   // Una página inexistente (?pagina=99), o que quedó vacía, va a la última con datos
   usePaginaValida(url, pagina, data?.totalPages);
   const cambiarEstadoBarrio = useCambiarEstadoBarrio();
@@ -79,8 +97,9 @@ export function BarriosPage() {
       return;
     }
     modal.confirm({
-      title: '¿Desea desactivar el barrio?',
-      content: 'Podrá reactivarlo más adelante.',
+      title: '¿Querés desactivar el barrio?',
+      content:
+        'Su Operador y sus Guardias no podrán entrar al sistema, y a quienes estén adentro se les registra el egreso. Podrás reactivarlo más adelante.',
       okText: 'Desactivar barrio',
       cancelText: 'Cancelar',
       okButtonProps: { danger: true },
@@ -97,14 +116,14 @@ export function BarriosPage() {
       title: 'Barrio',
       dataIndex: 'nombre',
       key: 'nombre',
-      width: 170,
+      width: 160,
       render: (nombre: string) => <DosRenglones texto={nombre} />,
     },
     {
       // T-11: título del wireframe ("Localidad") y la ubicación completa, "Provincia, Localidad". Un barrio anterior que no coincidió con el catálogo se completa en Editar.
       title: 'Localidad',
       key: 'ubicacion',
-      width: 170,
+      width: 155,
       render: (_, barrio) => {
         const ubicacion = textoUbicacion(barrio.provincia, barrio.localidad);
         return ubicacion ? <DosRenglones texto={ubicacion} /> : <Text type="secondary">Sin cargar</Text>;
@@ -114,15 +133,15 @@ export function BarriosPage() {
       title: 'Dirección',
       dataIndex: 'direccion',
       key: 'direccion',
-      width: 170,
+      width: 150,
       render: (direccion: string) => <DosRenglones texto={direccion} />,
     },
     {
       // Con Operador: su nombre. Sin Operador: el desplegable para asignarlo (US-45)
-      title: 'Op. Asignado',
+      title: 'Operador asignado',
       key: 'operador',
-      // El desplegable mide 190 + el margen de la celda (20 de cada lado, theme.ts)
-      width: 230,
+      // Para que entre un email de largo común al lado del botón. El desplegable mide 190 + 20 de margen de cada lado
+      width: 255,
       // Sin ellipsis en la columna: cortaría también el desplegable y le agregaría "…". Solo se corta el nombre.
       render: (_, barrio) => {
         if (barrio.operadorId === null) {
@@ -132,14 +151,20 @@ export function BarriosPage() {
         return (
           // El nombre a la izquierda y el botón a la derecha, con borde: se lee como acción y no como adorno del nombre
           <Flex align="center" justify="space-between" gap={8}>
-            <Text ellipsis={{ tooltip: nombre }}>{nombre}</Text>
+            {/* Con el email: es con lo que el Operador inicia sesión, y distingue a dos con el mismo nombre */}
+            <Flex vertical style={{ minWidth: 0 }}>
+              <Text ellipsis={{ tooltip: nombre }}>{nombre}</Text>
+              <Text type="secondary" ellipsis={{ tooltip: barrio.operadorEmail }} style={{ fontSize: 13 }}>
+                {barrio.operadorEmail}
+              </Text>
+            </Flex>
             <ReemplazarOperadorBoton barrio={barrio} />
           </Flex>
         );
       },
     },
     {
-      // US-10, criterio 3: un barrio recién creado figura Inactivo; que no tiene Operador lo dice "Op. Asignado"
+      // US-10, criterio 3: un barrio recién creado figura Inactivo; que no tiene Operador lo dice "Operador asignado"
       // con el desplegable "Asignar un Operador" (no se repite "– sin Operador" acá)
       title: 'Estado',
       key: 'estado',
@@ -184,10 +209,32 @@ export function BarriosPage() {
     },
   ];
 
+  // En la tarjeta, el Operador y su email van en dos renglones, cada uno con su etiqueta, como el resto de los datos
+  const columnasTarjeta = columns.flatMap((columna): TableColumnsType<Barrio> => {
+    if (columna.key !== 'operador') return [columna];
+    return [
+      {
+        ...columna,
+        render: (_, barrio) =>
+          barrio.operadorId === null ? (
+            // Texto corto: en el celular no entra más, y la etiqueta ya dice "Operador asignado"
+            <AsignarOperadorSelect barrio={barrio} placeholder="Asignar" />
+          ) : (
+            <Flex align="center" justify="flex-end" gap={8}>
+              {barrio.operadorNombre} {barrio.operadorApellido}
+              <ReemplazarOperadorBoton barrio={barrio} />
+            </Flex>
+          ),
+      },
+      { title: 'Email', key: 'operadorEmail', render: (_, barrio) => barrio.operadorEmail ?? null },
+    ];
+  });
+
   return (
     <Flex vertical gap={16}>
       <EncabezadoPagina
         titulo="Barrios privados"
+        descripcion="Barrios registrados y el Operador a cargo de cada uno"
         style={{ marginBottom: 0 }}
         accion={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(PATHS.barrioNuevo)}>
@@ -195,6 +242,8 @@ export function BarriosPage() {
           </Button>
         }
         filtros={
+          <>
+          <Buscador buscador={buscador} etiqueta="Buscar barrio" detalle="por nombre, localidad, dirección u Operador" />
           <Flex align="center" gap={8}>
             <Text style={{ whiteSpace: 'nowrap' }}>Estado:</Text>
             {/* Cambiar el filtro vuelve a la página 1 */}
@@ -205,25 +254,38 @@ export function BarriosPage() {
               style={{ minWidth: 160 }}
             />
           </Flex>
+          </>
         }
       />
 
       {error && <Alert type="error" showIcon title="No se pudieron cargar los barrios" description={getErrorMessage(error)} />}
 
       <TablaResponsiva<Barrio>
-          columnaTitulo="nombre"
-          columnaAcciones="accion"
+        columnaTitulo="nombre"
+        columnaAcciones="accion"
+        orden={orden}
         rowKey="id"
         bordered
         columns={columns}
+        columnasTarjeta={columnasTarjeta}
         dataSource={data?.content ?? []}
-        loading={isLoading}
+        loading={isLoading || isPlaceholderData || buscador.pendiente}
         pagination={false}
         // Distribución fija: con 'max-content' la tabla crece con el texto y los "…" no llegan a aparecer.
         // En pantallas angostas (menos de ANCHO_MINIMO_TABLA) la tabla se desplaza horizontalmente.
         tableLayout="fixed"
         scroll={{ x: ANCHO_MINIMO_TABLA }}
-        locale={{ emptyText: <EstadoVacio mensaje={filtro === 'TODOS' ? 'Todavía no hay barrios cargados' : 'No hay barrios con ese estado'} /> }}
+        locale={{
+          emptyText: (
+            <EstadoVacio
+              mensaje={
+                filtro === 'TODOS' && !buscador.busqueda
+                  ? 'Todavía no hay barrios cargados'
+                  : 'No se encontraron resultados con los filtros aplicados'
+              }
+            />
+          ),
+        }}
       />
 
       <Flex justify="center">

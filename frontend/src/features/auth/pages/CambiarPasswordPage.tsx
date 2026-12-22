@@ -68,7 +68,7 @@ export function CambiarPasswordPage() {
 
         <CampoConfirmarPassword
           campoPassword="passwordNueva"
-          label="Repita su nueva contraseña"
+          label="Repetí tu nueva contraseña"
           placeholder="Repetir contraseña"
         />
 

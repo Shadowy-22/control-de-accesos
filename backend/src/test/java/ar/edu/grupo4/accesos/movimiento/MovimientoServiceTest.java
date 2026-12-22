@@ -104,14 +104,14 @@ class MovimientoServiceTest {
 
     @Test
     @DisplayName("US-31: Delega los barrios habilitados del perfil en el repositorio")
-    void listarBarriosHabilitados_delegaEnRepositorio() {
+    void listarBarriosDelHistorial_delegaEnRepositorio() {
         List<BarrioFiltroResponse> barrios = List.of(
-                new BarrioFiltroResponse(1L, "Los Álamos"), new BarrioFiltroResponse(2L, "Los Robles"));
-        when(repository.listarBarriosHabilitados(5L)).thenReturn(barrios);
+                new BarrioFiltroResponse(1L, "Los Álamos", true, true), new BarrioFiltroResponse(2L, "Los Robles", false, true));
+        when(repository.listarBarriosDelHistorial(5L)).thenReturn(barrios);
 
-        List<BarrioFiltroResponse> result = service.listarBarriosHabilitados(5L);
+        List<BarrioFiltroResponse> result = service.listarBarriosDelHistorial(5L);
 
         assertThat(result).extracting(BarrioFiltroResponse::nombre).containsExactly("Los Álamos", "Los Robles");
-        verify(repository).listarBarriosHabilitados(5L);
+        verify(repository).listarBarriosDelHistorial(5L);
     }
 }

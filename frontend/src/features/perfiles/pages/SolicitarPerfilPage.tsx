@@ -95,7 +95,7 @@ export function SolicitarPerfilPage({ correccion = false }: { correccion?: boole
 
     // Al corregir, la constancia es opcional: sin archivo nuevo queda la que ya cargó
     if (!archivoSeleccionado && !corrigiendo) {
-      setErrorArchivo('Debe adjuntar la constancia de inscripción');
+      setErrorArchivo('Adjuntá la constancia de inscripción');
       return;
     }
 
@@ -158,11 +158,11 @@ export function SolicitarPerfilPage({ correccion = false }: { correccion?: boole
         </Typography.Title>
 
         <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 8, fontWeight: 400, textAlign: 'center' }}>
-          ¿De qué manera desea registrarse?
+          ¿De qué manera querés registrarte?
         </Typography.Title>
 
         <Typography.Paragraph type="secondary" style={{ textAlign: 'center', marginBottom: 32 }}>
-          Tenga en cuenta que un <strong>monotributista</strong> no puede registrar otros trabajadores a su nombre
+          Tené en cuenta que un <strong>monotributista</strong> no puede registrar otros trabajadores a su nombre
         </Typography.Paragraph>
 
         <Flex gap={16} justify="center" style={{ width: '100%', marginBottom: 24 }}>

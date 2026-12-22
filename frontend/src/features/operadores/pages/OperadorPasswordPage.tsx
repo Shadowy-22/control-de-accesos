@@ -54,7 +54,7 @@ export function OperadorPasswordPage() {
   }
 
   return (
-    <PaginaFormulario titulo="Cambiar contraseña">
+    <PaginaFormulario titulo="Cambiar contraseña" onVolver={volver}>
       {error && (
         <Flex vertical gap={16} align="center">
           <Alert type="error" showIcon title="No se pudo cargar el Operador" description={getErrorMessage(error)} style={{ width: '100%' }} />

@@ -16,6 +16,8 @@ export function BarrioNuevoPage() {
   const crear = useCrearBarrio();
   const puedeEnviar = useEnvioUnico(crear.isPending);
 
+  const volver = () => navigate(rutaListado(PATHS.barrios));
+
   const onFinish = (values: BarrioRequest) => {
     // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
     if (!puedeEnviar()) return;
@@ -34,13 +36,13 @@ export function BarrioNuevoPage() {
   };
 
   return (
-    <PaginaFormulario titulo="Nuevo Barrio">
+    <PaginaFormulario titulo="Nuevo Barrio" onVolver={volver}>
       <BarrioForm
         form={form}
         loading={crear.isPending}
         textoGuardar="Crear Barrio"
         onFinish={onFinish}
-        onCancel={() => navigate(rutaListado(PATHS.barrios))}
+        onCancel={volver}
       />
     </PaginaFormulario>
   );

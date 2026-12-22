@@ -51,12 +51,12 @@ class TrabajadorAislamientoTest {
     void listarConsultaSoloElPerfilDeLaSesion() {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Trabajador> vacia = new PageImpl<>(List.of(), pageable, 0);
-        when(trabajadorRepository.listarConFiltros(eq(PERFIL_ID), isNull(), isNull(), eq(false), any(LocalDate.class), eq(pageable)))
+        when(trabajadorRepository.listarConFiltros(eq(PERFIL_ID), isNull(), isNull(), eq(false), any(LocalDate.class), any(Pageable.class)))
             .thenReturn(vacia);
 
         service.listar(null, null, false, pageable);
 
-        verify(trabajadorRepository).listarConFiltros(eq(PERFIL_ID), isNull(), isNull(), eq(false), any(LocalDate.class), eq(pageable));
+        verify(trabajadorRepository).listarConFiltros(eq(PERFIL_ID), isNull(), isNull(), eq(false), any(LocalDate.class), any(Pageable.class));
         verify(trabajadorRepository, never()).findAll(any(Pageable.class));
     }
 

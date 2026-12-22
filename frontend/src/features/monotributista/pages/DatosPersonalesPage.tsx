@@ -38,7 +38,7 @@ import {
 import { palette } from '../../../app/theme';
 import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
 import { ModalCargarDocumento } from '../../trabajadores/components/ModalCargarDocumento';
-import { TarjetaDocumento } from '../components/TarjetaDocumento';
+import { TarjetaDocumento } from '../../trabajadores/components/TarjetaDocumento';
 import { RecuadroEstadoDocumental } from '../components/RecuadroEstadoDocumental';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import type { ApiSchema } from '../../../shared/api/types';
@@ -212,30 +212,16 @@ export function DatosPersonalesPage() {
     setModalBorrarDocTipo(null);
   };
 
-  // Descarga unificada de documentos (guardados en backend o borradores locales)
-  const handleDescargarDoc = async (
-    tipo: TipoDocumento,
-    docOriginal?: DocumentoResponse,
-    docNuevo?: { archivo: File } | null
-  ) => {
-    if (docNuevo) {
-      const url = window.URL.createObjectURL(docNuevo.archivo);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = docNuevo.archivo.name;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } else if (docOriginal) {
-      try {
-        setDescargandoDoc(tipo);
-        await descargarDocumento(tipo, docOriginal.archivoNombre);
-      } catch (err) {
-        message.error(getErrorMessage(err));
-      } finally {
-        setDescargandoDoc(null);
-      }
+  // Descarga un documento guardado (el elegido y sin guardar lo descarga la tarjeta)
+  const handleDescargarDoc = async (tipo: TipoDocumento, documento?: DocumentoResponse) => {
+    if (!documento) return;
+    try {
+      setDescargandoDoc(tipo);
+      await descargarDocumento(tipo, documento.archivoNombre);
+    } catch (err) {
+      message.error(getErrorMessage(err));
+    } finally {
+      setDescargandoDoc(null);
     }
   };
 
@@ -349,7 +335,7 @@ export function DatosPersonalesPage() {
       {/* Encabezado estándar T-07 con badge de estado documental */}
       <EncabezadoPagina
         titulo="Datos personales"
-        descripcion="Completá y mantené actualizada tu información personal y documentación legal para ingresar a los barrios."
+        descripcion="Completá y mantené actualizada tu información personal y documentación legal para ingresar a los barrios"
         accion={<RecuadroEstadoDocumental estado={perfil.estadoDocumental} />}
       />
 
@@ -439,7 +425,7 @@ export function DatosPersonalesPage() {
                 Documentación legal
               </Typography.Title>
               <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 16 }}>
-                Pólizas requeridas para contar con habilitación de ingreso a los barrios.
+                Necesitás al menos una póliza vigente y ninguna vencida para ingresar a los barrios.
               </Typography.Paragraph>
 
               {/* Póliza de ART */}
@@ -451,7 +437,11 @@ export function DatosPersonalesPage() {
                 descargando={descargandoDoc === 'ART'}
                 onCargar={() => handleAbrirModalDoc('ART')}
                 onBorrar={() => handleAbrirBorrarDoc('ART')}
-                onDescargar={() => handleDescargarDoc('ART', getDoc('ART'), artNuevo)}
+                onDescargar={() => handleDescargarDoc('ART', getDoc('ART'))}
+                onDeshacer={() => {
+                  setArtNuevo(null);
+                  setArtEliminada(false);
+                }}
               />
 
               {/* Seguro de Vida */}
@@ -463,7 +453,11 @@ export function DatosPersonalesPage() {
                 descargando={descargandoDoc === 'SEGURO_VIDA'}
                 onCargar={() => handleAbrirModalDoc('SEGURO_VIDA')}
                 onBorrar={() => handleAbrirBorrarDoc('SEGURO_VIDA')}
-                onDescargar={() => handleDescargarDoc('SEGURO_VIDA', getDoc('SEGURO_VIDA'), seguroNuevo)}
+                onDescargar={() => handleDescargarDoc('SEGURO_VIDA', getDoc('SEGURO_VIDA'))}
+                onDeshacer={() => {
+                  setSeguroNuevo(null);
+                  setSeguroEliminada(false);
+                }}
               />
             </Card>
           </Col>
@@ -607,7 +601,6 @@ export function DatosPersonalesPage() {
       {/* Modal de confirmación para borrar foto (simétrico según wireframe) */}
       <Modal
         open={modalBorrarFotoVisible}
-        centered
         onCancel={() => setModalBorrarFotoVisible(false)}
         destroyOnHidden
         closable={false}
@@ -639,14 +632,13 @@ export function DatosPersonalesPage() {
           level={4}
           style={{ textAlign: 'center', margin: '16px 0 8px 0', fontSize: 18 }}
         >
-          ¿Seguro que quiere borrar la foto?
+          ¿Seguro que querés borrar la foto?
         </Typography.Title>
       </Modal>
 
       {/* Modal de confirmación para borrar documento (simétrico según wireframe) */}
       <Modal
         open={modalBorrarDocTipo !== null}
-        centered
         onCancel={() => setModalBorrarDocTipo(null)}
         destroyOnHidden
         closable={false}
@@ -678,7 +670,7 @@ export function DatosPersonalesPage() {
           level={4}
           style={{ textAlign: 'center', margin: '16px 0 8px 0', fontSize: 18 }}
         >
-          ¿Seguro que desea eliminar este documento?
+          ¿Seguro que querés eliminar este documento?
         </Typography.Title>
       </Modal>
     </div>

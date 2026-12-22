@@ -1,10 +1,11 @@
 import type { Key, ReactNode } from 'react';
-import { Card, Flex, Skeleton, Table, Typography } from 'antd';
+import { Card, Flex, Select, Skeleton, Table, Typography } from 'antd';
 import type { TableProps } from 'antd';
 import type { AnyObject } from 'antd/es/_util/type';
 import { palette } from '../../app/theme';
 import { usePantalla } from '../hooks/usePantalla';
 import { useAncho } from '../hooks/useAncho';
+import type { CampoOrden, Orden, Sentido } from '../hooks/useOrden';
 
 const { Text } = Typography;
 
@@ -38,6 +39,10 @@ interface TablaResponsivaProps<T extends AnyObject> extends TableProps<T> {
   columnaTitulo: string;
   /** Columna de acciones (menú "⋯", botón de detalle): va arriba a la derecha de la tarjeta, sin etiqueta. */
   columnaAcciones?: string;
+  /** Columnas de la tarjeta, si alguna se muestra distinto que en la tabla. Si no se indica, son las mismas. */
+  columnasTarjeta?: TableProps<T>['columns'];
+  /** Orden del listado (useOrden): en la tabla, tocando el título de la columna; en las tarjetas, un desplegable. */
+  orden?: Orden;
 }
 
 // Solo lo que la tarjeta lee de cada columna. Tipado a mano y no con TableColumnType<T>: el tipo completo de
@@ -81,7 +86,13 @@ function claveDe<T>(registro: T, indice: number, rowKey: TableProps<T>['rowKey']
   return indice;
 }
 
-export function TablaResponsiva<T extends AnyObject>({ columnaTitulo, columnaAcciones, ...props }: TablaResponsivaProps<T>) {
+export function TablaResponsiva<T extends AnyObject>({
+  columnaTitulo,
+  columnaAcciones,
+  columnasTarjeta,
+  orden,
+  ...props
+}: TablaResponsivaProps<T>) {
   // md = 768 px: en el celular, siempre tarjetas
   const { esCelular } = usePantalla();
 
@@ -94,17 +105,81 @@ export function TablaResponsiva<T extends AnyObject>({ columnaTitulo, columnaAcc
   return (
     <div ref={contenedor}>
       {esCelular || noEntra ? (
-        <Tarjetas<T> columnaTitulo={columnaTitulo} columnaAcciones={columnaAcciones} {...props} />
+        <Tarjetas<T>
+          columnaTitulo={columnaTitulo}
+          columnaAcciones={columnaAcciones}
+          orden={orden}
+          {...props}
+          columns={columnasTarjeta ?? props.columns}
+        />
       ) : (
-        <Table<T> {...props} />
+        <Table<T> {...props} {...(orden ? conOrden(props.columns, orden) : {})} />
       )}
     </div>
   );
 }
 
-/** La lista de tarjetas: una por fila, con las mismas columnas y renders de la tabla. */
-function Tarjetas<T extends AnyObject>({ columnaTitulo, columnaAcciones, ...props }: TablaResponsivaProps<T>) {
+/** Las columnas que se pueden ordenar, con su flecha, y qué hacer al tocar el título. */
+function conOrden<T extends AnyObject>(
+  columnas: TableProps<T>['columns'],
+  orden: Orden,
+): Pick<TableProps<T>, 'columns' | 'onChange'> {
+  return {
+    columns: columnas?.map((columna) => {
+      const id = idDeColumna(columna as unknown as Columna<T>);
+      const campo = orden.campos.find((c) => (c.columna ?? c.campo) === id);
+      if (!campo) return columna;
+      const sentido = orden.campo === campo.campo ? orden.sentido : null;
+      return {
+        ...columna,
+        key: id,
+        sorter: true, // ordena el backend: Ant Design solo avisa el cambio
+        sortOrder: sentido && (sentido === 'asc' ? ('ascend' as const) : ('descend' as const)),
+        // "ascend" repetido: siempre hay un orden elegido, no existe el tercer clic que lo saca
+        sortDirections: ['ascend' as const, 'descend' as const, 'ascend' as const],
+        // Qué orden pone el próximo clic, con las mismas palabras que el desplegable de las tarjetas
+        showSorterTooltip: { title: `Ordenar: ${nombreDelOrden(campo, sentido === 'asc' ? 'desc' : 'asc')}` },
+      };
+    }),
+    onChange: (_paginacion, _filtros, sorter) => {
+      const elegido = Array.isArray(sorter) ? sorter[0] : sorter;
+      const campo = orden.campos.find((c) => (c.columna ?? c.campo) === elegido.columnKey);
+      if (campo) orden.cambiar(campo.campo, elegido.order === 'descend' ? 'desc' : 'asc');
+    },
+  };
+}
 
+const SENTIDOS: Record<NonNullable<CampoOrden['tipo']>, (etiqueta: string) => [Sentido, string][]> = {
+  texto: (e) => [['asc', `${e} (A-Z)`], ['desc', `${e} (Z-A)`]],
+  numero: (e) => [['asc', `${e} (menor a mayor)`], ['desc', `${e} (mayor a menor)`]],
+  fecha: () => [['desc', 'Más recientes primero'], ['asc', 'Más antiguos primero']],
+};
+
+function nombreDelOrden({ tipo = 'texto', etiqueta }: CampoOrden, sentido: Sentido): string {
+  return SENTIDOS[tipo](etiqueta).find(([s]) => s === sentido)![1];
+}
+
+/** Las tarjetas no tienen títulos de columna para tocar: el orden se elige en un desplegable. */
+function OrdenarPor({ orden }: { orden: Orden }) {
+  return (
+    <Select<string>
+      aria-label="Ordenar por"
+      prefix={<Text type="secondary">Ordenar por:</Text>}
+      value={`${orden.campo}-${orden.sentido}`}
+      onChange={(valor) => {
+        const [campo, sentido] = valor.split('-') as [string, Sentido];
+        orden.cambiar(campo, sentido);
+      }}
+      options={orden.campos.flatMap(({ campo, etiqueta, tipo = 'texto' }) =>
+        SENTIDOS[tipo](etiqueta).map(([sentido, label]) => ({ value: `${campo}-${sentido}`, label })),
+      )}
+      style={{ width: '100%', maxWidth: 420 }}
+    />
+  );
+}
+
+/** La lista de tarjetas: una por fila, con las mismas columnas y renders de la tabla. */
+function Tarjetas<T extends AnyObject>({ columnaTitulo, columnaAcciones, orden, ...props }: TablaResponsivaProps<T>) {
   const columnas = (props.columns ?? []) as unknown as Columna<T>[];
   const filas = props.dataSource ?? [];
   const titulo = columnas.find((c) => idDeColumna(c) === columnaTitulo);
@@ -127,6 +202,7 @@ function Tarjetas<T extends AnyObject>({ columnaTitulo, columnaAcciones, ...prop
 
   return (
     <Flex vertical gap={12} style={{ padding: 12, opacity: cargando ? 0.6 : 1 }}>
+      {orden && filas.length > 1 && <OrdenarPor orden={orden} />}
       {filas.map((registro, indice) => (
         <Card
           key={claveDe(registro, indice, props.rowKey)}
@@ -142,18 +218,22 @@ function Tarjetas<T extends AnyObject>({ columnaTitulo, columnaAcciones, ...prop
             {acciones && <div style={{ flexShrink: 0 }}>{contenido(registro, acciones, indice)}</div>}
           </Flex>
           <Flex vertical gap={8}>
-            {resto.map((columna) => (
-              <Flex key={idDeColumna(columna)} justify="space-between" align="center" gap={12} wrap>
-                {/* Algunas pantallas le dan estilo propio al título de la columna (negrita, color): en la tarjeta es
-                    una etiqueta y va en gris, igual para todas (clase en index.css) */}
-                <Text type="secondary" className="tarjeta-etiqueta" style={{ fontSize: 13 }}>
-                  {columna.title as ReactNode}
-                </Text>
-                <div style={{ textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>
-                  {contenido(registro, columna, indice)}
-                </div>
-              </Flex>
-            ))}
+            {resto.map((columna) => {
+              const valor = contenido(registro, columna, indice);
+              // Un render que devuelve null: ese dato no corresponde en esta fila (ej. el email, sin Operador)
+              if (valor === null) return null;
+              return (
+                <Flex key={idDeColumna(columna)} justify="space-between" align="center" gap={12}>
+                  {/* Algunas pantallas le dan estilo propio al título de la columna (negrita, color): en la tarjeta es
+                      una etiqueta y va en gris, igual para todas (clase en index.css) */}
+                  <Text type="secondary" className="tarjeta-etiqueta" style={{ fontSize: 13, flexShrink: 0, maxWidth: '55%' }}>
+                    {columna.title as ReactNode}
+                  </Text>
+                  {/* Ocupa lo que deja la etiqueta: un texto largo sigue en otro renglón, pero siempre al lado de ella */}
+                  <div style={{ flex: 1, minWidth: 0, textAlign: 'right', overflowWrap: 'anywhere' }}>{valor}</div>
+                </Flex>
+              );
+            })}
           </Flex>
         </Card>
       ))}

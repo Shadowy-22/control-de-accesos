@@ -85,7 +85,7 @@ export function RestablecerPasswordPage() {
             onValuesChange={() => restablecer.isError && restablecer.reset()}
           >
             <CampoPasswordNueva label="Nueva contraseña" placeholder="Contraseña" />
-            <CampoConfirmarPassword label="Repita su nueva contraseña" placeholder="Repetir contraseña" />
+            <CampoConfirmarPassword label="Repetí tu nueva contraseña" placeholder="Repetir contraseña" />
 
             <Flex gap={12} style={{ marginTop: 24 }}>
               <Button block onClick={() => navigate(PATHS.login)} disabled={restablecer.isPending}>

@@ -74,6 +74,7 @@ export interface FiltrosPerfiles {
   size?: number;
   q?: string;
   estado?: PerfilResponse['estado'];
+  sort?: string;
 }
 
 async function listarPerfiles({
@@ -81,10 +82,12 @@ async function listarPerfiles({
   size = 10,
   q,
   estado,
+  sort,
 }: FiltrosPerfiles): Promise<PageResponse<PerfilResponse>> {
   const params: Record<string, unknown> = {
     page: page - 1, // Spring cuenta desde 0
     size,
+    sort,
   };
   if (q && q.trim()) {
     params.q = q.trim();

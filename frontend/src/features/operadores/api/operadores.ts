@@ -92,10 +92,17 @@ export interface FiltrosOperadores {
   size?: number;
   q?: string;
   estado?: EstadoOperador;
+  sort?: string;
 }
 
-async function listarOperadores({ page, size = 10, q, estado }: FiltrosOperadores): Promise<PageResponse<OperadorListado>> {
-  const params: Record<string, unknown> = { page: page - 1, size };
+async function listarOperadores({
+  page,
+  size = 10,
+  q,
+  estado,
+  sort,
+}: FiltrosOperadores): Promise<PageResponse<OperadorListado>> {
+  const params: Record<string, unknown> = { page: page - 1, size, sort };
   if (q && q.trim()) params.q = q.trim();
   if (estado) params.estado = estado;
   const { data } = await httpClient.get<PageResponse<OperadorListado>>('/operadores', { params });

@@ -37,7 +37,8 @@ const marcaObligatorio = (label: ReactNode, { required }: { required: boolean })
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider locale={esES} theme={theme} form={{ requiredMark: marcaObligatorio }}>
+      {/* modal: todas las ventanas y confirmaciones, centradas en la pantalla */}
+      <ConfigProvider locale={esES} theme={theme} form={{ requiredMark: marcaObligatorio }} modal={{ centered: true }}>
         <AntdApp>{children}</AntdApp>
       </ConfigProvider>
     </QueryClientProvider>

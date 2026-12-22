@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { Button, Dropdown, Flex, Input, Pagination, Select } from 'antd';
+import { Button, Dropdown, Flex, Pagination, Select } from 'antd';
 import type { MenuProps, TableColumnsType } from 'antd';
-import { MoreOutlined, SearchOutlined } from '@ant-design/icons';
+import { MoreOutlined } from '@ant-design/icons';
 import { generatePath, useNavigate } from 'react-router';
 import { palette } from '../../../app/theme';
 import { ANCHO_COLUMNA_ESTADO, EstadoTag } from '../../../shared/components/EstadoTag';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { Buscador } from '../../../shared/components/Buscador';
+import { useBuscador } from '../../../shared/hooks/useBuscador';
+import { useOrden, type CampoOrden } from '../../../shared/hooks/useOrden';
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { usePaginaValida, useParametrosUrl } from '../../../shared/hooks/useParametrosUrl';
@@ -16,6 +18,12 @@ import { useOperadores, type EstadoOperador, type OperadorListado } from '../api
 
 const TAMANO_PAGINA = 10;
 
+const CAMPOS_ORDEN: CampoOrden[] = [
+  { campo: 'nombre', etiqueta: 'Nombre' },
+  { campo: 'email', etiqueta: 'Email' },
+  { campo: 'barrio', columna: 'barrioNombre', etiqueta: 'Barrio' },
+];
+
 const ESTADOS: EstadoOperador[] = ['DISPONIBLE', 'OCUPADO'];
 
 const OPCIONES_ESTADO: { value: EstadoOperador | 'TODOS'; label: string }[] = [
@@ -24,55 +32,30 @@ const OPCIONES_ESTADO: { value: EstadoOperador | 'TODOS'; label: string }[] = [
   { value: 'OCUPADO', label: 'Ocupados' },
 ];
 
-// US-15: Operadores del Administrador, con el barrio a cargo. Paginado y en orden alfabético (RNF-08).
-// Página, búsqueda y estado van en la dirección (?pagina=2&q=olga&estado=OCUPADO): al recargar el listado sigue igual.
-// El buscador busca solo, 300 ms después de la última tecla (o al instante con Enter), igual que los demás listados;
-// el filtro por estado cambia al instante.
+// US-15: Operadores del Administrador, con el barrio a cargo. Paginado (RNF-08), con búsqueda y orden por columna.
+// Todo va en la dirección (?pagina=2&q=olga&estado=OCUPADO): al recargar, el listado sigue igual.
 // Las acciones por fila van en el menú "⋯": "Editar" (US-16) y "Cambiar contraseña" (US-17).
 export function OperadoresPage() {
   const navigate = useNavigate();
   const url = useParametrosUrl();
   const pagina = url.numero('pagina', 1);
-  // Mismo límite que el buscador y el backend (100): un texto más largo pegado en la dirección se corta
-  const busqueda = url.texto('q').slice(0, 100);
+  const buscador = useBuscador(url);
+  const orden = useOrden(url, CAMPOS_ORDEN, 'nombre-asc');
   const estadoUrl = url.texto('estado');
   // Solo valores conocidos: un ?estado=cualquiera se ignora
   const estado = ESTADOS.includes(estadoUrl as EstadoOperador) ? (estadoUrl as EstadoOperador) : undefined;
 
-  const [texto, setTexto] = useState(busqueda); // lo que se escribe
-  const [busquedaPrevia, setBusquedaPrevia] = useState(busqueda);
-  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador, un enlace), el campo la muestra. Si la mandó
-  // este mismo campo no se toca: quizás ya se siguió escribiendo y se perdería esa letra.
-  const [enviada, setEnviada] = useState(busqueda);
-  if (busqueda !== busquedaPrevia) {
-    setBusquedaPrevia(busqueda);
-    if (busqueda !== enviada) {
-      setEnviada(busqueda);
-      setTexto(busqueda);
-    }
-  }
-  const buscar = (valor: string) => {
-    const q = valor.trim();
-    setEnviada(q);
-    url.cambiar({ q: q || null, pagina: null });
-  };
-  const espera = useRef<number | undefined>(undefined);
-  // Al salir de la pantalla se cancela la búsqueda pendiente
-  useEffect(() => () => window.clearTimeout(espera.current), []);
-
   const { data, error, isLoading, isPlaceholderData } = useOperadores({
     page: pagina,
     size: TAMANO_PAGINA,
-    q: busqueda,
+    q: buscador.busqueda,
     estado,
+    sort: orden.sort,
   });
-  // Mientras corre la espera de 300 ms o llega la respuesta, la tabla muestra que está buscando:
-  // si no, quedan a la vista los resultados anteriores sin ningún aviso
-  const buscando = isLoading || isPlaceholderData || texto.trim() !== busqueda.trim();
   // Una página inexistente (?pagina=99) va a la última con datos
   usePaginaValida(url, pagina, data?.totalPages);
 
-  const hayFiltros = busqueda !== '' || estado !== undefined;
+  const hayFiltros = buscador.busqueda !== '' || estado !== undefined;
 
   // US-16 y US-17: menú "⋯" de cada fila
   const menu = (operador: OperadorListado): MenuProps => ({
@@ -92,15 +75,25 @@ export function OperadoresPage() {
     {
       title: 'Nombre y Apellido',
       key: 'nombre',
+      width: 187,
       ellipsis: true,
       render: (_, o) => `${o.nombre} ${o.apellido}`,
     },
-    { title: 'Email', dataIndex: 'email', ellipsis: true },
-    { title: 'Teléfono', dataIndex: 'telefono', width: 150 },
+    // Los anchos suman 930 (scroll.x). El email es con lo que inician sesión: si no entra, baja de renglón en la @
+    {
+      title: 'Email',
+      dataIndex: 'email',
+      width: 191,
+      render: (email: string) => {
+        const [usuario, dominio] = email.split('@');
+        return <span style={{ overflowWrap: 'anywhere' }}>{usuario}<wbr />@{dominio}</span>;
+      },
+    },
+    { title: 'Teléfono', dataIndex: 'telefono', width: 138 },
     {
       title: 'Barrio',
       dataIndex: 'barrioNombre',
-      ellipsis: true,
+      width: 136,
       render: (barrio: string | null) => barrio ?? 'Sin barrio asignado',
     },
     {
@@ -127,29 +120,12 @@ export function OperadoresPage() {
     <Flex vertical gap={16}>
       <EncabezadoPagina
         titulo="Operadores"
+        descripcion="Cuentas de los Operadores y el barrio que administra cada uno"
         style={{ marginBottom: 0 }}
         accion={<Button type="primary" onClick={() => navigate(PATHS.operadorNuevo)}>Crear Operador</Button>}
         filtros={
           <Flex gap={12} wrap>
-            <Input
-              value={texto}
-              maxLength={100}
-              allowClear
-              placeholder="Buscar Operador..."
-              aria-label="Buscar Operador por nombre o email"
-              prefix={<SearchOutlined style={{ color: palette.textSecondary }} />}
-              onChange={(e) => {
-                const valor = e.target.value;
-                setTexto(valor);
-                window.clearTimeout(espera.current); // cada tecla reinicia la espera
-                espera.current = window.setTimeout(() => buscar(valor), 300);
-              }}
-              onPressEnter={() => {
-                window.clearTimeout(espera.current);
-                buscar(texto);
-              }}
-              style={{ flex: '1 1 220px', maxWidth: 360 }}
-            />
+            <Buscador buscador={buscador} etiqueta="Buscar Operador" detalle="por nombre o email" />
             <Select<EstadoOperador | 'TODOS'>
               aria-label="Filtrar por estado"
               value={estado ?? 'TODOS'}
@@ -165,13 +141,14 @@ export function OperadoresPage() {
         <TablaResponsiva<OperadorListado>
           columnaTitulo="nombre"
           columnaAcciones="acciones"
+          orden={orden}
           bordered
           className="tabla-redondeada"
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
-          loading={buscando}
-          scroll={{ x: 860 }}
+          loading={isLoading || isPlaceholderData || buscador.pendiente}
+          scroll={{ x: 930 }}
           pagination={false}
           locale={{
             // US-15 CA-5

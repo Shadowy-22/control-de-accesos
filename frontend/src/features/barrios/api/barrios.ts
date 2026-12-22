@@ -29,20 +29,28 @@ export const barriosKeys = {
 export type FiltroBarrio = 'ACTIVO' | 'INACTIVO' | 'SIN_OPERADOR';
 export type PaginaBarrios = ApiSchema<'PageResponseBarrioResponse'>;
 
-// US-10 y US-45: listado paginado (RNF-08), en orden alfabético desde el backend. La página de la pantalla empieza
-// en 1 y la del backend en 0.
-async function getBarrios(pagina: number, tamano: number, filtro?: FiltroBarrio): Promise<PaginaBarrios> {
+export interface FiltrosBarrios {
+  page: number; // desde 1, como la tabla; el backend cuenta desde 0
+  size: number;
+  q?: string;
+  filtro?: FiltroBarrio;
+  sort?: string;
+}
+
+// US-10 y US-45: listado paginado (RNF-08), con búsqueda y orden en el backend
+async function getBarrios({ page, size, q, filtro, sort }: FiltrosBarrios): Promise<PaginaBarrios> {
   const { data } = await httpClient.get<PaginaBarrios>('/barrios', {
-    params: { page: pagina - 1, size: tamano, filtro },
+    params: { page: page - 1, size, q: q || undefined, filtro, sort },
   });
   return data;
 }
 
-export function useBarrios(pagina: number, tamano: number, filtro?: FiltroBarrio) {
+export function useBarrios(filtros: FiltrosBarrios) {
   return useQuery({
     // Empieza con barriosKeys.all: crear, editar o cambiar un barrio refresca todas las páginas
-    queryKey: [...barriosKeys.all, 'listado', pagina, tamano, filtro ?? 'TODOS'],
-    queryFn: () => getBarrios(pagina, tamano, filtro),
+    queryKey: [...barriosKeys.all, 'listado', filtros],
+    queryFn: () => getBarrios(filtros),
+    placeholderData: (prev) => prev,
   });
 }
 

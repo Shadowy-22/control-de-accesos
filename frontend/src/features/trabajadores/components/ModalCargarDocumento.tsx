@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Alert, Button, DatePicker, Flex, Modal, Typography, Upload } from 'antd';
+import { Alert, Button, Flex, Modal, Typography, Upload } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
+import { CampoVencimiento } from './CampoVencimiento';
+import { ventanaConCalendario } from '../ventanaConCalendario';
 import { AvisoArchivosDemo } from '../../demo/AvisoArchivosDemo';
 
 export interface ModalCargarDocumentoProps {
@@ -44,7 +46,7 @@ export function ModalCargarDocumento({
     <Modal
       title={titulo}
       open={open}
-      centered
+      {...ventanaConCalendario(340, 631)}
       onCancel={handleCerrar}
       destroyOnHidden
       footer={
@@ -60,12 +62,12 @@ export function ModalCargarDocumento({
             disabled={!archivo || !fecha}
             onClick={handleConfirmar}
           >
-            Cargar documento
+            Aceptar
           </Button>
         </Flex>
       }
     >
-      <Flex vertical gap={16} style={{ marginTop: 16 }}>
+      <Flex vertical gap={12}>
         <AvisoArchivosDemo />
         {error && <Alert type="error" showIcon title={error} />}
 
@@ -98,16 +100,9 @@ export function ModalCargarDocumento({
 
         <div>
           <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
-            Indique fecha de vencimiento
+            Indicá la fecha de vencimiento
           </Typography.Text>
-          <DatePicker
-            size="large"
-            placeholder="DD/MM/AAAA"
-            format="DD/MM/YYYY"
-            value={fecha}
-            onChange={(date) => setFecha(date)}
-            style={{ width: '100%' }}
-          />
+          <CampoVencimiento value={fecha} onChange={setFecha} />
         </div>
       </Flex>
     </Modal>

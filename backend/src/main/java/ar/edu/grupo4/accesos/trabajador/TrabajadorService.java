@@ -4,6 +4,7 @@ import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
+import ar.edu.grupo4.accesos.common.paging.TextoBusqueda;
 import ar.edu.grupo4.accesos.common.storage.FileStorageService;
 import ar.edu.grupo4.accesos.trabajador.dto.DocumentoRequest;
 import ar.edu.grupo4.accesos.trabajador.dto.TrabajadorEditarRequest;
@@ -21,11 +22,9 @@ import org.springframework.util.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -162,7 +161,7 @@ public class TrabajadorService {
             Pageable pageable) {
 
         Long perfilId = usuarioActual.perfilIdAprobado();
-        String filtroTexto = (q != null && !q.isBlank()) ? escaparLike(sinTildes(q.trim())) : null;
+        String filtroTexto = TextoBusqueda.normalizar(q);
         String estadoFiltro = (estadoDocumental != null) ? estadoDocumental.name() : null;
         boolean mostrarBajas = Boolean.TRUE.equals(incluirBajas);
         LocalDate hoy = LocalDate.now();
@@ -173,25 +172,13 @@ public class TrabajadorService {
             estadoFiltro,
             mostrarBajas,
             hoy,
-            pageable
+            TrabajadorRepository.ORDEN_LISTADO.aplicar(pageable)
         );
 
         return PageResponse.from(
             pagina,
             t -> TrabajadorResponse.from(t, calcularEstadoDocumental(t))
         );
-    }
-
-    private String escaparLike(String texto) {
-        return texto
-            .replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_");
-    }
-
-    // Minúsculas y sin tildes, igual que el TRANSLATE de la consulta: "Álvarez" -> "alvarez", "Núñez" -> "nunez"
-    private String sinTildes(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -301,7 +288,7 @@ public class TrabajadorService {
 
         // Sin archivo: mensaje propio de US-28 (validarPdf es común y usa uno genérico)
         if (request.archivo() == null || request.archivo().isEmpty()) {
-            throw new BusinessException("ARCHIVO_OBLIGATORIO", "Debe adjuntar el archivo del documento", HttpStatus.BAD_REQUEST);
+            throw new BusinessException("ARCHIVO_OBLIGATORIO", "Adjuntá el archivo del documento", HttpStatus.BAD_REQUEST);
         }
 
         // Validación de tipo y tamaño del archivo PDF (T-05, RNF-10)

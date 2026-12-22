@@ -18,16 +18,13 @@ import {
 import {
   CameraOutlined,
   DeleteOutlined,
-  DownloadOutlined,
-  FilePdfOutlined,
-  SyncOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router';
 import { NotFoundPage } from '../../../routes/NotFoundPage';
 import { idDeRuta } from '../../../shared/lib/idDeRuta';
 import { useQueryClient } from '@tanstack/react-query';
-import dayjs, { type Dayjs } from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import {
   descargarDocumento,
   eliminarDocumento,
@@ -41,11 +38,12 @@ import {
   type TrabajadorEditarRequest,
 } from '../api/trabajadores';
 import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
-import { EstadoTag } from '../../../shared/components/EstadoTag';
 import { reglaNombre } from '../../../shared/lib/nombre';
 import { PATHS } from '../../../routes/paths';
 import { palette } from '../../../app/theme';
 import { ModalCargarDocumento } from '../components/ModalCargarDocumento';
+import { TarjetaDocumento } from '../components/TarjetaDocumento';
+import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
 
 /**
  * US-26: Modificar trabajador.
@@ -63,6 +61,8 @@ export function TrabajadorEditarPage() {
   // Un id que no es un número (/trabajadores/abc/editar) no llega al backend: "página no encontrada"
   const idValido = idDeRuta(id);
   const trabajadorId = idValido ?? 0;
+
+  const volver = () => navigate(rutaListado(PATHS.trabajadores));
 
   const queryClient = useQueryClient();
   const { data: trabajador, isLoading, isError, error } = useTrabajador(trabajadorId);
@@ -161,7 +161,7 @@ export function TrabajadorEditarPage() {
             description={getErrorMessage(error)}
             style={{ marginBottom: 16 }}
           />
-          <Button type="primary" onClick={() => navigate(rutaListado(PATHS.trabajadores))}>
+          <Button type="primary" onClick={volver}>
             Volver al listado
           </Button>
         </Card>
@@ -214,7 +214,7 @@ export function TrabajadorEditarPage() {
 
       await queryClient.invalidateQueries({ queryKey: ['trabajadores'] });
       message.success('Cambios guardados exitosamente');
-      navigate(rutaListado(PATHS.trabajadores));
+      volver();
     } catch (err) {
       setGuardando(false);
       form.setFields(toFormFieldErrors(err));
@@ -306,12 +306,8 @@ export function TrabajadorEditarPage() {
   const getDoc = (tipo: TipoDocumento) => trabajador.documentos?.find((d) => d.tipo === tipo);
 
   return (
-    <Flex vertical align="center" style={{ width: '100%', padding: '24px 0' }}>
-      <Card style={{ width: '100%', maxWidth: 540, borderRadius: 8 }}>
-        <Typography.Title level={2} style={{ textAlign: 'center', marginTop: 0, marginBottom: 24 }}>
-          {trabajador.dadoDeBaja ? 'Detalle del trabajador' : nombreCompleto}
-        </Typography.Title>
-
+    <>
+      <PaginaFormulario titulo={trabajador.dadoDeBaja ? 'Detalle del trabajador' : nombreCompleto} onVolver={volver}>
         {(editar.isError || errorArchivos) && (
           <Alert
             type="error"
@@ -435,179 +431,44 @@ export function TrabajadorEditarPage() {
           <Divider style={{ margin: '20px 0' }} />
 
           {/* Sección Documentación */}
-          <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>
+          <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 4 }}>
             Documentación
           </Typography.Title>
+          <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 16 }}>
+            El trabajador necesita al menos una póliza vigente y ninguna vencida para ingresar a los barrios.
+          </Typography.Paragraph>
 
-          {/* Póliza de ART */}
-          <Card size="small" style={{ marginBottom: 16, background: palette.tableHeader }}>
-            {(() => {
-              const docOriginal = getDoc('ART');
-              const tieneDoc = !artEliminada && (Boolean(artNuevo) || Boolean(docOriginal));
-              const nombreArchivo = artNuevo ? artNuevo.archivo.name : docOriginal?.archivoNombre;
-              const fechaVenc = artNuevo ? artNuevo.fecha : (docOriginal ? dayjs(docOriginal.fechaVencimiento) : null);
-              const vencido = artNuevo
-                ? artNuevo.fecha.isBefore(dayjs().startOf('day'))
-                : (docOriginal?.vencido ?? false);
+          <TarjetaDocumento
+            titulo="Póliza de ART"
+            docOriginal={getDoc('ART')}
+            docNuevo={artNuevo}
+            eliminado={artEliminada}
+            descargando={descargandoDoc === 'ART'}
+            soloLectura={trabajador.dadoDeBaja}
+            onCargar={() => handleAbrirModalDoc('ART')}
+            onBorrar={() => handleAbrirBorrarDoc('ART')}
+            onDescargar={() => handleDescargarDocumento('ART', getDoc('ART')?.archivoNombre)}
+            onDeshacer={() => {
+              setArtNuevo(null);
+              setArtEliminada(false);
+            }}
+          />
 
-              return (
-                <Flex vertical gap={8}>
-                  <Flex justify="space-between" align="center">
-                    <Typography.Text strong>Póliza de ART</Typography.Text>
-                    <EstadoTag estado={tieneDoc ? (vencido ? 'VENCIDO' : 'VIGENTE') : 'PENDIENTE_CARGA'} />
-                  </Flex>
-
-                  {tieneDoc ? (
-                    <>
-                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                        Archivo: {nombreArchivo}
-                      </Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                        Vencimiento: {fechaVenc?.format('DD/MM/YYYY')}
-                      </Typography.Text>
-                      <Flex gap={8} wrap style={{ width: '100%', marginTop: 6 }}>
-                        <Button
-                          size="small"
-                          style={{ flex: 1 }}
-                          icon={<DownloadOutlined />}
-                          loading={descargandoDoc === 'ART'}
-                          onClick={() => {
-                            if (artNuevo) {
-                              const url = window.URL.createObjectURL(artNuevo.archivo);
-                              const link = document.createElement('a');
-                              link.href = url;
-                              link.download = artNuevo.archivo.name;
-                              document.body.appendChild(link);
-                              link.click();
-                              link.remove();
-                              window.URL.revokeObjectURL(url);
-                            } else if (docOriginal) {
-                              handleDescargarDocumento('ART', docOriginal.archivoNombre);
-                            }
-                          }}
-                        >
-                          Descargar
-                        </Button>
-                        <Button
-                          size="small"
-                          style={{ flex: 1 }}
-                          icon={<SyncOutlined />}
-                          disabled={trabajador.dadoDeBaja}
-                          onClick={() => handleAbrirModalDoc('ART')}
-                        >
-                          Renovar
-                        </Button>
-                        <Button
-                          size="small"
-                          danger
-                          style={{ flex: 1 }}
-                          icon={<DeleteOutlined />}
-                          disabled={trabajador.dadoDeBaja}
-                          onClick={() => handleAbrirBorrarDoc('ART')}
-                        >
-                          Borrar
-                        </Button>
-                      </Flex>
-                    </>
-                  ) : (
-                    <Button
-                      block
-                      className="btn-upload-input"
-                      icon={<FilePdfOutlined />}
-                      onClick={() => handleAbrirModalDoc('ART')}
-                    >
-                      Subir archivo pdf
-                    </Button>
-                  )}
-                </Flex>
-              );
-            })()}
-          </Card>
-
-          {/* Seguro de Vida */}
-          <Card size="small" style={{ marginBottom: 24, background: palette.tableHeader }}>
-            {(() => {
-              const docOriginal = getDoc('SEGURO_VIDA');
-              const tieneDoc = !seguroEliminada && (Boolean(seguroNuevo) || Boolean(docOriginal));
-              const nombreArchivo = seguroNuevo ? seguroNuevo.archivo.name : docOriginal?.archivoNombre;
-              const fechaVenc = seguroNuevo ? seguroNuevo.fecha : (docOriginal ? dayjs(docOriginal.fechaVencimiento) : null);
-              const vencido = seguroNuevo
-                ? seguroNuevo.fecha.isBefore(dayjs().startOf('day'))
-                : (docOriginal?.vencido ?? false);
-
-              return (
-                <Flex vertical gap={8}>
-                  <Flex justify="space-between" align="center">
-                    <Typography.Text strong>Seguro de Vida</Typography.Text>
-                    <EstadoTag estado={tieneDoc ? (vencido ? 'VENCIDO' : 'VIGENTE') : 'PENDIENTE_CARGA'} />
-                  </Flex>
-
-                  {tieneDoc ? (
-                    <>
-                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                        Archivo: {nombreArchivo}
-                      </Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                        Vencimiento: {fechaVenc?.format('DD/MM/YYYY')}
-                      </Typography.Text>
-                      <Flex gap={8} wrap style={{ width: '100%', marginTop: 6 }}>
-                        <Button
-                          size="small"
-                          style={{ flex: 1 }}
-                          icon={<DownloadOutlined />}
-                          loading={descargandoDoc === 'SEGURO_VIDA'}
-                          onClick={() => {
-                            if (seguroNuevo) {
-                              const url = window.URL.createObjectURL(seguroNuevo.archivo);
-                              const link = document.createElement('a');
-                              link.href = url;
-                              link.download = seguroNuevo.archivo.name;
-                              document.body.appendChild(link);
-                              link.click();
-                              link.remove();
-                              window.URL.revokeObjectURL(url);
-                            } else if (docOriginal) {
-                              handleDescargarDocumento('SEGURO_VIDA', docOriginal.archivoNombre);
-                            }
-                          }}
-                        >
-                          Descargar
-                        </Button>
-                        <Button
-                          size="small"
-                          style={{ flex: 1 }}
-                          icon={<SyncOutlined />}
-                          disabled={trabajador.dadoDeBaja}
-                          onClick={() => handleAbrirModalDoc('SEGURO_VIDA')}
-                        >
-                          Renovar
-                        </Button>
-                        <Button
-                          size="small"
-                          danger
-                          style={{ flex: 1 }}
-                          icon={<DeleteOutlined />}
-                          disabled={trabajador.dadoDeBaja}
-                          onClick={() => handleAbrirBorrarDoc('SEGURO_VIDA')}
-                        >
-                          Borrar
-                        </Button>
-                      </Flex>
-                    </>
-                  ) : (
-                    <Button
-                      block
-                      className="btn-upload-input"
-                      icon={<FilePdfOutlined />}
-                      onClick={() => handleAbrirModalDoc('SEGURO_VIDA')}
-                    >
-                      Subir archivo pdf
-                    </Button>
-                  )}
-                </Flex>
-              );
-            })()}
-          </Card>
+          <TarjetaDocumento
+            titulo="Seguro de Vida"
+            docOriginal={getDoc('SEGURO_VIDA')}
+            docNuevo={seguroNuevo}
+            eliminado={seguroEliminada}
+            descargando={descargandoDoc === 'SEGURO_VIDA'}
+            soloLectura={trabajador.dadoDeBaja}
+            onCargar={() => handleAbrirModalDoc('SEGURO_VIDA')}
+            onBorrar={() => handleAbrirBorrarDoc('SEGURO_VIDA')}
+            onDescargar={() => handleDescargarDocumento('SEGURO_VIDA', getDoc('SEGURO_VIDA')?.archivoNombre)}
+            onDeshacer={() => {
+              setSeguroNuevo(null);
+              setSeguroEliminada(false);
+            }}
+          />
 
           {/* Botones principales */}
           {trabajador.dadoDeBaja ? (
@@ -615,7 +476,7 @@ export function TrabajadorEditarPage() {
               <Button
                 type="default"
                 block
-                onClick={() => navigate(rutaListado(PATHS.trabajadores))}
+                onClick={volver}
               >
                 Volver
               </Button>
@@ -626,7 +487,7 @@ export function TrabajadorEditarPage() {
               <Button
                 type="default"
                 style={{ flex: '1 1 160px' }}
-                onClick={() => navigate(rutaListado(PATHS.trabajadores))}
+                onClick={volver}
                 disabled={guardando}
               >
                 Descartar cambios
@@ -642,7 +503,7 @@ export function TrabajadorEditarPage() {
             </Flex>
           )}
         </Form>
-      </Card>
+      </PaginaFormulario>
 
       {/* Modal para Subir o Renovar Documento */}
       <ModalCargarDocumento
@@ -655,7 +516,6 @@ export function TrabajadorEditarPage() {
       {/* Modal de confirmación para borrar foto (simétrico según wireframe) */}
       <Modal
         open={modalBorrarFotoVisible}
-        centered
         onCancel={() => setModalBorrarFotoVisible(false)}
         destroyOnHidden
         closable={false}
@@ -687,14 +547,13 @@ export function TrabajadorEditarPage() {
           level={4}
           style={{ textAlign: 'center', margin: '16px 0 8px 0', fontSize: 18 }}
         >
-          ¿Seguro que quiere borrar la foto?
+          ¿Seguro que querés borrar la foto?
         </Typography.Title>
       </Modal>
 
       {/* Modal de confirmación para borrar documento (simétrico según wireframe) */}
       <Modal
         open={modalBorrarDocTipo !== null}
-        centered
         onCancel={() => setModalBorrarDocTipo(null)}
         destroyOnHidden
         closable={false}
@@ -726,9 +585,9 @@ export function TrabajadorEditarPage() {
           level={4}
           style={{ textAlign: 'center', margin: '16px 0 8px 0', fontSize: 18 }}
         >
-          ¿Seguro que desea eliminar este documento?
+          ¿Seguro que querés eliminar este documento?
         </Typography.Title>
       </Modal>
-    </Flex>
+    </>
   );
 }

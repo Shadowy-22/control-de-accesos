@@ -4,6 +4,7 @@ import { Outlet } from 'react-router';
 import { Logo } from '../../shared/components/Logo';
 import { palette } from '../theme';
 import { usePantalla } from '../../shared/hooks/usePantalla';
+import { ESPACIO_GUIA } from '../../shared/lib/demo';
 
 // La app no tiene una página de inicio pública: estos textos son la presentación del sistema
 const RESUMEN = 'Quién entra a tu barrio privado, con qué documentación y a qué hora, en un solo lugar.';
@@ -26,7 +27,7 @@ export function PublicLayout({ presentacion = false }: { presentacion?: boolean 
   const panelAlCostado = presentacion && esEscritorio;
 
   return (
-    <Flex vertical style={{ minHeight: '100vh', background: palette.background, padding: '24px 16px' }}>
+    <Flex vertical style={{ minHeight: '100vh', background: palette.background, padding: `24px 16px ${24 + ESPACIO_GUIA}px` }}>
       {!presentacion && (
         <Flex align="center" gap={12} style={{ marginBottom: 24 }}>
           <Logo size={40} />

@@ -13,6 +13,7 @@ export interface FiltrosHistorial {
   hasta?: string;
   dni?: string;
   perfilId?: number;
+  sort?: string;
 }
 
 export function useHistorialAccesos(pagina: number, tamano: number, filtros: FiltrosHistorial) {
@@ -26,6 +27,7 @@ export function useHistorialAccesos(pagina: number, tamano: number, filtros: Fil
       if (filtros.hasta) params.set('hasta', filtros.hasta);
       if (filtros.dni) params.set('dni', filtros.dni);
       if (filtros.perfilId) params.set('perfilId', String(filtros.perfilId));
+      if (filtros.sort) params.set('sort', filtros.sort);
 
       const { data } = await httpClient.get<PaginaMovimientos>(`/barrio/movimientos?${params.toString()}`);
       return data;

@@ -62,11 +62,11 @@ export function RegistroPage() {
         </Typography.Title>
 
         <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 8, fontWeight: 400, textAlign: 'center' }}>
-          ¿De qué manera desea registrarse?
+          ¿De qué manera querés registrarte?
         </Typography.Title>
 
         <Typography.Paragraph type="secondary" style={{ textAlign: 'center', marginBottom: 32 }}>
-          Tenga en cuenta que un <strong>monotributista</strong> no puede registrar
+          Tené en cuenta que un <strong>monotributista</strong> no puede registrar
           otros trabajadores a su nombre
         </Typography.Paragraph>
 
@@ -131,7 +131,7 @@ export function RegistroPage() {
         onValuesChange={() => registro.isError && registro.reset()}
       >
         <Form.Item
-          label="Ingrese su dirección de Email"
+          label="Ingresá tu dirección de Email"
           name="email"
           normalize={recortarEmail}
           rules={[
@@ -143,9 +143,9 @@ export function RegistroPage() {
         </Form.Item>
 
         {/* Componente estándar de US-44 con indicador de política */}
-        <CampoPasswordNueva label="Cree una contraseña" placeholder="Contraseña" />
+        <CampoPasswordNueva label="Creá una contraseña" placeholder="Contraseña" />
 
-        <CampoConfirmarPassword label="Repita su contraseña" placeholder="Repetir contraseña" />
+        <CampoConfirmarPassword label="Repetí tu contraseña" placeholder="Repetir contraseña" />
 
         <Flex vertical gap={12} style={{ marginTop: 24 }}>
           <Button type="primary" htmlType="submit" block loading={registro.isPending}>

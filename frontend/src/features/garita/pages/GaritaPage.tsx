@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Alert,
   App,
@@ -18,10 +18,9 @@ import {
   ExclamationCircleOutlined,
   SearchOutlined,
   UserOutlined,
-  CheckCircleOutlined,
-  LoginOutlined,
 } from '@ant-design/icons';
-import { garitaTheme, palette, estadoTonos } from '../../../app/theme';
+import { IconDoorEnter, IconDoorExit } from '@tabler/icons-react';
+import { garitaTheme, palette } from '../../../app/theme';
 import {
   useBuscarPorDni,
   useVerificarAcceso,
@@ -33,10 +32,12 @@ import {
 } from '../api/garitaApi';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { useCurrentUser } from '../../auth/api/useCurrentUser';
+import { useMiBarrio } from '../../barrios/api/barrios';
 import { BotonCambiarPassword } from '../../auth/components/BotonCambiarPassword';
 import { BotonCerrarSesion } from '../../auth/components/BotonCerrarSesion';
 import { Logo } from '../../../shared/components/Logo';
-import { ES_DEMO } from '../../../shared/lib/demo';
+import { usePantalla } from '../../../shared/hooks/usePantalla';
+import { ES_DEMO, ESPACIO_GUIA } from '../../../shared/lib/demo';
 import { CambiarDeRol } from '../../demo/CambiarDeRol';
 
 const { Title, Text, Paragraph } = Typography;
@@ -48,7 +49,9 @@ type PasoGarita = 'BUSQUEDA' | 'SELECCION_EMPRESA' | 'HABILITADO' | 'DENEGADO' |
 /* ========================================================================= */
 
 /** Barra superior fija del guardia (misma paleta azul institucional del menú general) */
-function GaritaHeader({ nombreGuardia }: { nombreGuardia: string }) {
+function GaritaHeader() {
+  const user = useCurrentUser();
+  const { data: barrio } = useMiBarrio();
   return (
     <header
       style={{
@@ -87,20 +90,15 @@ function GaritaHeader({ nombreGuardia }: { nombreGuardia: string }) {
           }}
         />
 
-        <Text
-          strong
-          style={{
-            fontSize: 15,
-            color: palette.sidebarTextActive,
-            flex: 1,
-            textAlign: 'left',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Guardia: {nombreGuardia}
-        </Text>
+        {/* Quién está de guardia y en qué barrio. En el celular el email puede no entrar entero: se corta con "…" */}
+        <Flex vertical style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+          <Text strong ellipsis style={{ fontSize: 15, color: palette.sidebarTextActive }}>
+            Guardia: {user?.nombre ?? user?.email}
+          </Text>
+          <Text ellipsis style={{ fontSize: 13, color: palette.sidebarText }}>
+            {[barrio?.nombre, user?.email].filter(Boolean).join(' · ')}
+          </Text>
+        </Flex>
 
         <div
           style={{
@@ -120,6 +118,7 @@ function GaritaHeader({ nombreGuardia }: { nombreGuardia: string }) {
 
 /** Título estándar en dos líneas de las tarjetas de Garita */
 function GaritaTitulo({ marginBottom = 28 }: { marginBottom?: number }) {
+  const { esCelular } = usePantalla();
   return (
     <>
       <Title
@@ -128,7 +127,7 @@ function GaritaTitulo({ marginBottom = 28 }: { marginBottom?: number }) {
           textAlign: 'center',
           margin: 0,
           fontWeight: 700,
-          fontSize: 24,
+          fontSize: esCelular ? 24 : 30,
           color: palette.text,
         }}
       >
@@ -138,9 +137,9 @@ function GaritaTitulo({ marginBottom = 28 }: { marginBottom?: number }) {
         level={3}
         style={{
           textAlign: 'center',
-          margin: `6px 0 ${marginBottom}px`,
+          margin: `6px 0 ${esCelular ? marginBottom : 36}px`,
           fontWeight: 700,
-          fontSize: 20,
+          fontSize: esCelular ? 20 : 22,
           color: palette.text,
         }}
       >
@@ -154,6 +153,7 @@ function GaritaTitulo({ marginBottom = 28 }: { marginBottom?: number }) {
  * Ficha con la foto, el nombre, el DNI, la Empresa y un aviso si no hay foto.
  * Cada Empresa o Monotributista carga sus propios datos del trabajador, así que la ficha muestra los del
  * vínculo que corresponde a la pantalla (el elegido, o el del ingreso activo) y no los mezcla (US-37 CA-3).
+ * En tablet y escritorio ocupa su propia columna, con la foto arriba y bien grande.
  */
 function FichaTrabajador({
   dni,
@@ -166,14 +166,20 @@ function FichaTrabajador({
   nombreVinculo?: string;
   marginBottom?: number;
 }) {
+  const { esCelular } = usePantalla();
   const foto = useFotoVinculo(dni, vinculo);
   const sinFoto = !vinculo?.tieneFoto || foto.error;
   return (
-    <Flex gap={16} align="center" style={{ marginBottom }}>
+    <Flex
+      vertical={!esCelular}
+      gap={esCelular ? 16 : 20}
+      align="center"
+      style={{ marginBottom: esCelular ? marginBottom : 0 }}
+    >
       <Avatar
         // Grande para que el Guardia compare la cara con la persona. El tamaño es el mismo con o sin foto:
         // si cambiara al elegir otro vínculo, la lista de vínculos se correría debajo del mouse
-        size={88}
+        size={esCelular ? 88 : 180}
         src={foto.url}
         alt={foto.url ? `Foto de ${vinculo?.nombre} ${vinculo?.apellido}` : undefined}
         icon={<UserOutlined />}
@@ -181,15 +187,23 @@ function FichaTrabajador({
       />
       {/* minWidth 0: sin esto la columna no se achica más que su texto y en un celular de 320 px la ficha
           se sale de la tarjeta. Los nombres largos y el aviso pasan a la línea siguiente en lugar de cortarse */}
-      <Flex vertical style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
-        <Title level={4} style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>
+      <Flex
+        vertical
+        align={esCelular ? undefined : 'center'}
+        style={{
+          minWidth: 0,
+          overflowWrap: 'anywhere',
+          ...(esCelular ? { flex: 1 } : { maxWidth: '100%', textAlign: 'center' }),
+        }}
+      >
+        <Title level={4} style={{ margin: 0, fontWeight: 700, fontSize: esCelular ? 17 : 24 }}>
           {vinculo?.nombre} {vinculo?.apellido}
         </Title>
-        <Text style={{ fontSize: 15, color: palette.textSecondary }}>
+        <Text style={{ fontSize: esCelular ? 15 : 18, color: palette.textSecondary }}>
           DNI: {dni}
         </Text>
         {nombreVinculo && (
-          <Text strong style={{ fontSize: 14, color: palette.textSecondary, marginTop: 2 }}>
+          <Text strong style={{ fontSize: esCelular ? 14 : 17, color: palette.textSecondary, marginTop: 2 }}>
             {nombreVinculo}
           </Text>
         )}
@@ -198,7 +212,14 @@ function FichaTrabajador({
             color="warning"
             icon={<ExclamationCircleOutlined />}
             // El Tag no corta el texto por defecto (nowrap): en pantallas angostas el aviso ocupa dos líneas
-            style={{ marginTop: 4, width: 'fit-content', maxWidth: '100%', whiteSpace: 'normal', fontSize: 12 }}
+            style={{
+              marginTop: esCelular ? 4 : 10,
+              width: 'fit-content',
+              maxWidth: '100%',
+              whiteSpace: 'normal',
+              fontSize: esCelular ? 12 : 14,
+              ...(esCelular ? {} : { padding: '4px 10px' }),
+            }}
           >
             Sin foto: solicitar DNI físico
           </Tag>
@@ -213,9 +234,10 @@ function GaritaCard({
   children,
   padding = '36px 24px',
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   padding?: string;
 }) {
+  const { esCelular } = usePantalla();
   return (
     <Card
       variant="outlined"
@@ -224,19 +246,85 @@ function GaritaCard({
         borderColor: palette.border,
         backgroundColor: palette.surface,
       }}
-      styles={{ body: { padding } }}
+      styles={{ body: { padding: esCelular ? padding : 40 } }}
     >
       {children}
     </Card>
   );
 }
 
+/**
+ * Pantalla sobre un trabajador ya encontrado. En el celular va todo en una columna; en tablet y escritorio, la persona
+ * a la izquierda y, a la derecha, lo que el Guardia tiene que decidir.
+ */
+function GaritaTrabajador({ ficha, children }: { ficha: ReactNode; children: ReactNode }) {
+  const { esCelular } = usePantalla();
+  return (
+    <GaritaCard>
+      <GaritaTitulo />
+      {esCelular ? (
+        <>
+          {ficha}
+          {children}
+        </>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 5fr) minmax(0, 7fr)', gap: 40, alignItems: 'center' }}>
+          {ficha}
+          <div>{children}</div>
+        </div>
+      )}
+    </GaritaCard>
+  );
+}
+
+/** Franja de color con el resultado: tiene que leerse de un vistazo, también a un paso de la pantalla */
+function GaritaFranja({ color, style, children }: { color: string; style?: CSSProperties; children: ReactNode }) {
+  const { esCelular } = usePantalla();
+  return (
+    <div
+      style={{
+        backgroundColor: color,
+        color: palette.surface,
+        textAlign: 'center',
+        padding: esCelular ? '16px 12px' : '28px 16px',
+        borderRadius: 6,
+        fontWeight: 700,
+        fontSize: esCelular ? 18 : 26,
+        letterSpacing: '0.5px',
+        boxShadow: `0 2px 4px ${color}33`,
+        ...(esCelular ? style : { marginBottom: 24 }),
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Botones de cada pantalla: uno al lado del otro en el celular; en tablet y escritorio, grandes y uno por renglón */
+function GaritaAcciones({ children }: { children: ReactNode }) {
+  const { esCelular } = usePantalla();
+  const acciones = useRef<HTMLDivElement>(null);
+  // En un celular bajo los botones quedaban fuera de la pantalla: baja lo justo para que se vean. Si ya se ven, no mueve nada
+  useEffect(() => {
+    // Con llaves: en los navegadores nuevos scrollIntoView devuelve una promesa, y React la tomaría como la limpieza
+    acciones.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
+  return <Flex ref={acciones} gap={12} vertical={!esCelular} wrap={esCelular}>{children}</Flex>;
+}
+
+function estiloAccion(esCelular: boolean, principal = false): CSSProperties {
+  return {
+    ...(esCelular ? { flex: 1, height: 46, fontSize: 15 } : { width: '100%', height: 56, fontSize: 18 }),
+    ...(principal ? { fontWeight: 600 } : {}),
+  };
+}
+
 /* ========================================================================= */
 /* PÁGINA PRINCIPAL DE GARITA (US-37, US-38, US-39, US-40)                    */
 /* ========================================================================= */
 export function GaritaPage() {
-  const user = useCurrentUser();
   const { message } = App.useApp();
+  const { esCelular } = usePantalla();
 
   // Estados del flujo
   const [paso, setPaso] = useState<PasoGarita>('BUSQUEDA');
@@ -249,9 +337,6 @@ export function GaritaPage() {
   const verificarMutation = useVerificarAcceso();
   const ingresoMutation = useRegistrarIngreso();
   const egresoMutation = useRegistrarEgreso();
-
-  // Detecta si el motivo de denegación es un ingreso activo (para ofrecer registrar egreso)
-  const esIngresoActivo = motivoDenegado.includes('ya tiene un ingreso activo');
 
   // ── US-37: Búsqueda por DNI ────────────────────────────────────────────────
   const onBuscar = (values: { dni: string }) => {
@@ -364,15 +449,16 @@ export function GaritaPage() {
         }}
       >
         {/* Barra superior fija */}
-        <GaritaHeader nombreGuardia={user?.nombre ?? user?.email ?? 'Guardia'} />
+        <GaritaHeader />
 
-        {/* Contenedor central (ancho móvil 420px centrado) */}
+        {/* Celular: una columna angosta, desde arriba. Tablet y escritorio: más ancho y centrado también en el alto */}
         <div
           style={{
             width: '100%',
-            maxWidth: 420,
+            maxWidth: esCelular ? 420 : paso === 'BUSQUEDA' ? 600 : 920,
             boxSizing: 'border-box',
-            padding: '60px 16px 40px',
+            padding: `${esCelular ? 60 : 24}px 16px ${(esCelular ? 40 : 24) + ESPACIO_GUIA}px`,
+            marginBlock: esCelular ? undefined : 'auto',
           }}
         >
           {/* ========================================================================= */}
@@ -404,20 +490,20 @@ export function GaritaPage() {
                   <Form.Item
                     name="dni"
                     rules={[
-                      { required: true, message: 'Ingrese el número de DNI' },
+                      { required: true, message: 'Ingresá el número de DNI' },
                       { pattern: /^[0-9]+$/, message: 'Solo números, sin puntos' },
                     ]}
-                    style={{ marginBottom: 60 }}
+                    style={{ marginBottom: esCelular ? 60 : 24 }}
                   >
                     <Input
-                      placeholder="Ingrese número de DNI..."
+                      placeholder="Ingresá el DNI..."
                       maxLength={8}
                       allowClear
                       autoFocus
                       inputMode="numeric"
                       style={{
-                        height: 50,
-                        fontSize: 16,
+                        height: esCelular ? 50 : 60,
+                        fontSize: esCelular ? 16 : 20,
                         borderColor: palette.border,
                         borderRadius: 6,
                         marginTop: 10,
@@ -432,10 +518,11 @@ export function GaritaPage() {
                       htmlType="submit"
                       loading={buscarMutation.isPending}
                       icon={<SearchOutlined />}
+                      block={!esCelular}
                       style={{
-                        height: 48,
+                        height: esCelular ? 48 : 56,
                         paddingInline: 40,
-                        fontSize: 16,
+                        fontSize: esCelular ? 16 : 18,
                         fontWeight: 600,
                         borderRadius: 6,
                       }}
@@ -479,20 +566,27 @@ export function GaritaPage() {
           {/* PANTALLA 2: ELEGIR EMPRESA (Wireframe Screen 3)                           */}
           {/* ========================================================================= */}
           {!verificarMutation.isPending && paso === 'SELECCION_EMPRESA' && trabajador && (
-            <GaritaCard>
-              <GaritaTitulo />
-
-              {/* La ficha muestra el vínculo marcado en la lista; al buscar queda marcado el primero */}
-              <FichaTrabajador
-                dni={trabajador.dni}
-                vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
-                marginBottom={20}
-              />
-
-              <Paragraph style={{ fontSize: 14, color: palette.textSecondary, marginBottom: 18, marginTop: 25 }}>
+            <GaritaTrabajador
+              // La ficha muestra el vínculo marcado en la lista; al buscar queda marcado el primero
+              ficha={
+                <FichaTrabajador
+                  dni={trabajador.dni}
+                  vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
+                  marginBottom={20}
+                />
+              }
+            >
+              <Paragraph
+                style={{
+                  fontSize: esCelular ? 14 : 16,
+                  color: palette.textSecondary,
+                  marginBottom: 18,
+                  marginTop: esCelular ? 25 : 0,
+                }}
+              >
                 El trabajador tiene más de un vínculo registrado.
                 <br />
-                <Text strong style={{ color: palette.text, fontSize: 15 }}>
+                <Text strong style={{ color: palette.text, fontSize: esCelular ? 15 : 18 }}>
                   ¿Bajo qué Empresa o Monotributista ingresa hoy?
                 </Text>
               </Paragraph>
@@ -522,10 +616,10 @@ export function GaritaPage() {
                             ? palette.primary
                             : palette.borderSoft,
                       }}
-                      styles={{ body: { padding: '10px 14px' } }}
+                      styles={{ body: { padding: esCelular ? '10px 14px' : '11px 18px' } }}
                     >
                       <Radio value={v.trabajadorId} style={{ width: '100%' }}>
-                        <Text strong style={{ fontSize: 15, color: palette.text }}>
+                        <Text strong style={{ fontSize: esCelular ? 15 : 17, color: palette.text }}>
                           {v.nombreVinculo}
                         </Text>
                       </Radio>
@@ -534,74 +628,58 @@ export function GaritaPage() {
                 </Flex>
               </Radio.Group>
 
-              <Flex gap={12} wrap>
+              {/* También en fila en las pantallas grandes: con varias empresas, uno por renglón no entraba en una notebook */}
+              <Flex gap={12} wrap={esCelular}>
                 <Button
                   type="primary"
                   onClick={() => vinculoSeleccionado && ejecutarVerificacion(vinculoSeleccionado)}
-                  style={{ flex: 2, height: 46, fontSize: 15, fontWeight: 600 }}
+                  style={{ ...estiloAccion(esCelular, true), flex: 2 }}
                 >
                   Continuar con el ingreso
                 </Button>
                 <Button
                   onClick={volverABusqueda}
-                  style={{ flex: 1, height: 46, fontSize: 15 }}
+                  style={{ ...estiloAccion(esCelular), flex: 1 }}
                 >
                   Cancelar
                 </Button>
               </Flex>
-            </GaritaCard>
+            </GaritaTrabajador>
           )}
 
           {/* ========================================================================= */}
           {/* PANTALLA: REGISTRAR EGRESO (Wireframe pantalla amarilla / US-37 CA-4)     */}
           {/* ========================================================================= */}
           {!verificarMutation.isPending && paso === 'REGISTRAR_EGRESO' && trabajador?.ingresoActivo && (
-            <GaritaCard>
-              <GaritaTitulo />
+            <GaritaTrabajador
+              // En el egreso no se elige vínculo: la ficha muestra el vínculo con el que entró
+              ficha={
+                <FichaTrabajador
+                  dni={trabajador.dni}
+                  vinculo={
+                    trabajador.vinculosBusqueda.find(
+                      (v) => v.trabajadorId === trabajador.ingresoActivo?.trabajadorId,
+                    ) ?? trabajador.vinculosBusqueda[0]
+                  }
+                  nombreVinculo={trabajador.ingresoActivo.nombreVinculo}
+                  marginBottom={28}
+                />
+              }
+            >
 
-              {/* En el egreso no se elige vínculo: la ficha muestra el vínculo con el que entró */}
-              <FichaTrabajador
-                dni={trabajador.dni}
-                vinculo={
-                  trabajador.vinculosBusqueda.find(
-                    (v) => v.trabajadorId === trabajador.ingresoActivo?.trabajadorId,
-                  ) ?? trabajador.vinculosBusqueda[0]
-                }
-                nombreVinculo={trabajador.ingresoActivo.nombreVinculo}
-                marginBottom={28}
-              />
+              <GaritaFranja color={palette.warning} style={{ marginTop: 40, marginBottom: 60 }}>REGISTRAR EGRESO</GaritaFranja>
 
-              <div
-                style={{
-                  backgroundColor: palette.warning,
-                  color: palette.surface,
-                  textAlign: 'center',
-                  padding: '16px 12px',
-                  borderRadius: 6,
-                  fontWeight: 700,
-                  fontSize: 18,
-                  letterSpacing: '0.5px',
-                  marginBottom: 60,
-                  marginTop: 40,
-                  boxShadow: '0 2px 4px rgba(183,110,0,0.2)',
-                }}
-              >
-                REGISTRAR EGRESO
-              </div>
-
-              <Flex gap={12} wrap>
+              <GaritaAcciones>
                 <Button
                   type="primary"
                   loading={egresoMutation.isPending}
+                  icon={<IconDoorExit size={20} />}
                   onClick={() => {
                     if (!trabajador.ingresoActivo?.trabajadorId) return;
                     onRegistrarEgreso(trabajador.ingresoActivo.trabajadorId);
                   }}
                   style={{
-                    flex: 1,
-                    height: 46,
-                    fontSize: 15,
-                    fontWeight: 600,
+                    ...estiloAccion(esCelular, true),
                     backgroundColor: palette.warning,
                     borderColor: palette.warning,
                   }}
@@ -610,163 +688,89 @@ export function GaritaPage() {
                 </Button>
                 <Button
                   onClick={volverABusqueda}
-                  style={{ flex: 1, height: 46, fontSize: 15 }}
+                  style={estiloAccion(esCelular)}
                 >
                   Cancelar
                 </Button>
-              </Flex>
-            </GaritaCard>
+              </GaritaAcciones>
+            </GaritaTrabajador>
           )}
 
           {/* ========================================================================= */}
           {/* PANTALLA 3: ACCESO HABILITADO (Wireframe Screen 7) — US-39                */}
           {/* ========================================================================= */}
           {!verificarMutation.isPending && paso === 'HABILITADO' && trabajador && (
-            <GaritaCard>
-              <GaritaTitulo />
+            <GaritaTrabajador
+              ficha={
+                <FichaTrabajador
+                  dni={trabajador.dni}
+                  vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
+                  nombreVinculo={vinculoSeleccionado?.nombreVinculo}
+                  marginBottom={28}
+                />
+              }
+            >
 
-              <FichaTrabajador
-                dni={trabajador.dni}
-                vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
-                nombreVinculo={vinculoSeleccionado?.nombreVinculo}
-                marginBottom={28}
-              />
+              <GaritaFranja color={palette.success} style={{ marginTop: 40, marginBottom: 60 }}>ACCESO HABILITADO</GaritaFranja>
 
-              <div
-                style={{
-                  backgroundColor: palette.success,
-                  color: palette.surface,
-                  textAlign: 'center',
-                  padding: '16px 12px',
-                  borderRadius: 6,
-                  fontWeight: 700,
-                  fontSize: 18,
-                  letterSpacing: '0.5px',
-                  marginBottom: 60,
-                  marginTop: 40,
-                  boxShadow: '0 2px 4px rgba(30,123,74,0.2)',
-                }}
-              >
-                ACCESO HABILITADO
-              </div>
-
-              <Flex gap={12} wrap>
+              <GaritaAcciones>
                 <Button
                   type="primary"
-                  icon={<LoginOutlined />}
+                  icon={<IconDoorEnter size={20} />}
                   loading={ingresoMutation.isPending}
                   onClick={onRegistrarIngreso}
-                  style={{ flex: 1, height: 46, fontSize: 15, fontWeight: 600 }}
+                  style={estiloAccion(esCelular, true)}
                 >
                   Registrar ingreso
                 </Button>
                 <Button
                   onClick={volverABusqueda}
                   disabled={ingresoMutation.isPending}
-                  style={{ flex: 1, height: 46, fontSize: 15 }}
+                  style={estiloAccion(esCelular)}
                 >
                   Cancelar
                 </Button>
-              </Flex>
-            </GaritaCard>
+              </GaritaAcciones>
+            </GaritaTrabajador>
           )}
 
           {/* ========================================================================= */}
           {/* PANTALLA 4: ACCESO DENEGADO (Wireframe Screen 5)                          */}
           {/* ========================================================================= */}
           {!verificarMutation.isPending && paso === 'DENEGADO' && trabajador && (
-            <GaritaCard>
-              <GaritaTitulo />
+            <GaritaTrabajador
+              ficha={
+                <FichaTrabajador
+                  dni={trabajador.dni}
+                  vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
+                  nombreVinculo={vinculoSeleccionado?.nombreVinculo}
+                  marginBottom={24}
+                />
+              }
+            >
 
-              <FichaTrabajador
-                dni={trabajador.dni}
-                vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
-                nombreVinculo={vinculoSeleccionado?.nombreVinculo}
-                marginBottom={24}
-              />
+              <GaritaFranja color={palette.error} style={{ marginBottom: 16 }}>ACCESO DENEGADO</GaritaFranja>
 
-              <div
-                style={{
-                  backgroundColor: palette.error,
-                  color: palette.surface,
-                  textAlign: 'center',
-                  padding: '16px 12px',
-                  borderRadius: 6,
-                  fontWeight: 700,
-                  fontSize: 18,
-                  letterSpacing: '0.5px',
-                  marginBottom: 16,
-                  boxShadow: '0 2px 4px rgba(179,38,30,0.2)',
-                }}
-              >
-                ACCESO DENEGADO
+              <div style={{ textAlign: 'center', marginBottom: 28 }}>
+                <Text strong style={{ fontSize: esCelular ? 15 : 18, color: palette.text }}>
+                  Motivo: {motivoDenegado}
+                </Text>
               </div>
 
-              {!esIngresoActivo && (
-                <div style={{ textAlign: 'center', marginBottom: 28 }}>
-                  <Text strong style={{ fontSize: 15, color: palette.text }}>
-                    Motivo: {motivoDenegado}
-                  </Text>
-                </div>
-              )}
-
-              {esIngresoActivo && trabajador?.ingresoActivo && (
-                <div
-                  style={{
-                    backgroundColor: estadoTonos.aviso.background,
-                    border: `1px solid ${estadoTonos.aviso.borderColor}`,
-                    borderRadius: 6,
-                    padding: '12px 16px',
-                    marginBottom: 24,
-                    textAlign: 'center',
-                  }}
-                >
-                  <Text style={{ fontSize: 14, color: estadoTonos.aviso.color }}>
-                    Ingresó bajo <Text strong>{trabajador.ingresoActivo.nombreVinculo}</Text>.
-                    Registre su egreso para habilitarlo.
-                  </Text>
-                </div>
-              )}
-
-              <Flex gap={12} wrap>
+              <GaritaAcciones>
                 <Button
                   type="primary"
                   onClick={volverABusqueda}
-                  style={{ flex: 1, height: 46, fontSize: 15, fontWeight: 600 }}
+                  style={estiloAccion(esCelular, true)}
                 >
                   Nueva búsqueda
                 </Button>
 
-                {esIngresoActivo && trabajador?.ingresoActivo ? (
-                  <Button
-                    loading={egresoMutation.isPending}
-                    icon={<CheckCircleOutlined />}
-                    onClick={() => {
-                      if (!trabajador?.ingresoActivo?.trabajadorId) return;
-                      onRegistrarEgreso(trabajador.ingresoActivo!.trabajadorId);
-                    }}
-                    style={{
-                      flex: 1,
-                      height: 46,
-                      fontSize: 15,
-                      fontWeight: 600,
-                      backgroundColor: palette.warning,
-                      borderColor: palette.warning,
-                      color: palette.surface,
-                    }}
-                  >
-                    Registrar egreso
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={volverASeleccionOABusqueda}
-                    style={{ flex: 1, height: 46, fontSize: 15 }}
-                  >
-                    Volver
-                  </Button>
-                )}
-              </Flex>
-            </GaritaCard>
+                <Button onClick={volverASeleccionOABusqueda} style={estiloAccion(esCelular)}>
+                  Volver
+                </Button>
+              </GaritaAcciones>
+            </GaritaTrabajador>
           )}
         </div>
       </div>

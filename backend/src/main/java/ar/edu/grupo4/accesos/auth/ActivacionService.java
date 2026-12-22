@@ -23,10 +23,10 @@ import java.time.Instant;
 public class ActivacionService {
 
     static final String TOKEN_UTILIZADO = "Este código de activación ya fue utilizado. "
-        + "Si ya configuró su cuenta, por favor inicie sesión con sus credenciales";
+        + "Si ya configuraste tu cuenta, por favor iniciá sesión con tus credenciales";
     // Un solo mensaje para inexistente y vencido: no revela si el código existió
     static final String TOKEN_INVALIDO = "El código de activación no es válido o ha expirado. "
-        + "Por favor, comuníquese con el soporte técnico para solicitar uno nuevo.";
+        + "Por favor, comunicate con el soporte técnico para solicitar uno nuevo.";
 
     private final TokenUnSoloUsoRepository tokenRepository;
     private final UsuarioService usuarioService;

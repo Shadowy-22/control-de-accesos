@@ -1,13 +1,17 @@
 package ar.edu.grupo4.accesos.trabajador;
 
+import ar.edu.grupo4.accesos.common.paging.OrdenListado;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -19,6 +23,18 @@ import java.util.Optional;
  * del usuario autenticado, nunca del request del frontend.
  */
 public interface TrabajadorRepository extends JpaRepository<Trabajador, Long> {
+
+    /**
+     * Campos de ?sort= del listado. El nombre ordena como se ve en la pantalla: "Nombre Apellido". El DNI es texto:
+     * completado con ceros ordena como número (uno de 7 dígitos va antes que uno de 8).
+     */
+    OrdenListado ORDEN_LISTADO = new OrdenListado(
+        Map.of(
+            "nombre", List.of("LOWER(t.nombre)", "LOWER(t.apellido)"),
+            "apellido", List.of("LOWER(t.apellido)", "LOWER(t.nombre)"),
+            "dni", List.of("LPAD(t.dni, 10, '0')"),
+            "creadoEn", List.of("t.creadoEn")),
+        Sort.Order.asc("nombre"), "t.id");
 
     /** Cláusula común de filtrado para consulta paginada y cálculo de totalElements (US-29, RF-30). */
     String CLAUSULA_FILTROS_TRABAJADOR = """

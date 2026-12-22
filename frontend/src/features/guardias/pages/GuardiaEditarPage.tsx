@@ -30,7 +30,7 @@ export function GuardiaEditarPage() {
   }
 
   return (
-    <PaginaFormulario titulo="Editar Guardia">
+    <PaginaFormulario titulo="Editar Guardia" onVolver={volver}>
       {error && (
         <Flex vertical gap={16} align="center">
           {/* Un Guardia de otro barrio responde 404, igual que uno inexistente (US-42) */}

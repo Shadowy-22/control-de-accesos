@@ -4,6 +4,8 @@
 
 Final project of the IT Analyst degree at UNSAdA (Argentina), built by a team of 5 over 12 weeks, up to release 1.0. Final grade: 9/10.
 
+🔗 **[Try the live demo](https://control-de-accesos-demo.vercel.app)**: pick a role and look around, no sign-up needed. The first load may take a minute.
+
 📐 **[Architecture and design decisions](docs/ARCHITECTURE.md)** · 📘 [Guía técnica (setup and development, in Spanish)](docs/GUIA-TECNICA.md)
 
 > The interface is in Spanish.
@@ -32,7 +34,7 @@ A worker can only enter if the community is active, their company is approved an
 - **Backend:** Java 17, Spring Boot 4, Spring Security, Spring Data JPA, Flyway, PostgreSQL 17
 - **Frontend:** React 19, TypeScript, Vite, Ant Design, TanStack Query
 - **Infrastructure:** Docker Compose, nginx
-- **Testing:** JUnit and Mockito (400+ tests), and a Postman collection with 139 requests that covers every role
+- **Testing:** JUnit and Mockito (400+ tests), and a Postman collection with 141 requests that covers every role
 
 ## Architecture
 

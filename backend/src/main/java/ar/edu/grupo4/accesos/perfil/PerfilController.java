@@ -93,8 +93,7 @@ public class PerfilController {
         @RequestParam(required = false) @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String q,
         @PageableDefault(size = 10) Pageable pageable
     ) {
-        // El orden lo fija la consulta (alfabético, RNF-08): no se acepta ?sort=
-        return perfilService.listar(estado, q, OrdenPermitido.validar(pageable, Set.of()));
+        return perfilService.listar(estado, q, OrdenPermitido.validar(pageable, Set.of("nombre", "cuitCuil")));
     }
 
     /**
