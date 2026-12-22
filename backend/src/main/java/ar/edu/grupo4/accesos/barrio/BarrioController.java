@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.barrio;
 
+import ar.edu.grupo4.accesos.barrio.OperadorRepository.OperadorConEmail;
 import ar.edu.grupo4.accesos.barrio.dto.AsignarOperadorRequest;
 import ar.edu.grupo4.accesos.barrio.dto.BarrioRequest;
 import ar.edu.grupo4.accesos.barrio.dto.BarrioResponse;
@@ -9,6 +10,7 @@ import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,16 +40,18 @@ public class BarrioController {
     }
 
     // US-10 y US-45: listado paginado (RNF-08) con el selector de estado (?filtro=ACTIVO | INACTIVO | SIN_OPERADOR).
-    // El orden es fijo (alfabético): no se acepta ?sort=.
+    // Busca y ordena por lo que muestra la tabla; sin ?sort=, alfabético por nombre.
     @GetMapping
-    @Operation(summary = "Listar barrios, paginado y con filtro de estado")
+    @Operation(summary = "Listar barrios, paginado, con filtro de estado y búsqueda")
     public PageResponse<BarrioResponse> listar(
         @RequestParam(required = false) FiltroBarrio filtro,
+        @RequestParam(required = false) @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String q,
         @PageableDefault(size = 10) Pageable pageable
     ) {
-        Page<Barrio> pagina = barrioService.listar(filtro, OrdenPermitido.validar(pageable, Set.of()));
+        Page<Barrio> pagina = barrioService.listar(filtro, q,
+            OrdenPermitido.validar(pageable, Set.of("nombre", "localidad", "direccion", "operador")));
         // Los Operadores de la página en una sola consulta
-        Map<Long, Operador> operadores = barrioService.operadoresDe(pagina.getContent());
+        Map<Long, OperadorConEmail> operadores = barrioService.operadoresDe(pagina.getContent());
         return PageResponse.from(pagina, b -> BarrioResponse.from(b, operadorDe(b, operadores)));
     }
 
@@ -90,7 +94,7 @@ public class BarrioController {
         return BarrioResponse.from(barrio, operadorDe(barrio, barrioService.operadoresDe(List.of(barrio))));
     }
 
-    private static Operador operadorDe(Barrio barrio, Map<Long, Operador> operadores) {
+    private static OperadorConEmail operadorDe(Barrio barrio, Map<Long, OperadorConEmail> operadores) {
         return barrio.getOperadorId() == null ? null : operadores.get(barrio.getOperadorId());
     }
 }

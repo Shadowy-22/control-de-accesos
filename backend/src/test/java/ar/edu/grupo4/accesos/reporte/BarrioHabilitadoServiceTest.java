@@ -46,7 +46,7 @@ class BarrioHabilitadoServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
         when(habilitacionBarrioService.barriosHabilitadosIds(PERFIL_ID)).thenReturn(List.of());
 
-        PageResponse<BarrioHabilitadoResponse> resultado = service.listarBarriosHabilitados(PERFIL_ID, pageable);
+        PageResponse<BarrioHabilitadoResponse> resultado = service.listarBarriosHabilitados(PERFIL_ID, null, pageable);
 
         assertThat(resultado.content()).isEmpty();
         assertThat(resultado.page()).isZero();
@@ -67,15 +67,15 @@ class BarrioHabilitadoServiceTest {
         List<Long> ids = List.of(1L, 2L);
         Page<Barrio> pagina = new PageImpl<>(List.of(alamos), pageable, 1);
         when(habilitacionBarrioService.barriosHabilitadosIds(PERFIL_ID)).thenReturn(ids);
-        when(barrioService.listarActivosPorIds(ids, pageable)).thenReturn(pagina);
+        when(barrioService.listarActivosPorIds(ids, null, pageable)).thenReturn(pagina);
 
-        PageResponse<BarrioHabilitadoResponse> resultado = service.listarBarriosHabilitados(PERFIL_ID, pageable);
+        PageResponse<BarrioHabilitadoResponse> resultado = service.listarBarriosHabilitados(PERFIL_ID, null, pageable);
 
         assertThat(resultado.totalElements()).isEqualTo(1);
         assertThat(resultado.content()).containsExactly(
             new BarrioHabilitadoResponse(1L, "Barrio Los Álamos", "Buenos Aires", "Escobar", "Ruta 8 km 50")
         );
-        verify(barrioService).listarActivosPorIds(ids, pageable);
+        verify(barrioService).listarActivosPorIds(ids, null, pageable);
     }
 
     @Test
@@ -87,10 +87,10 @@ class BarrioHabilitadoServiceTest {
         viejo.setEstado(EstadoBarrio.ACTIVO);
 
         when(habilitacionBarrioService.barriosHabilitadosIds(PERFIL_ID)).thenReturn(List.of(9L));
-        when(barrioService.listarActivosPorIds(List.of(9L), pageable))
+        when(barrioService.listarActivosPorIds(List.of(9L), null, pageable))
             .thenReturn(new PageImpl<>(List.of(viejo), pageable, 1));
 
-        PageResponse<BarrioHabilitadoResponse> resultado = service.listarBarriosHabilitados(PERFIL_ID, pageable);
+        PageResponse<BarrioHabilitadoResponse> resultado = service.listarBarriosHabilitados(PERFIL_ID, null, pageable);
 
         assertThat(resultado.content()).containsExactly(
             new BarrioHabilitadoResponse(9L, "Barrio Sin Ubicación", null, null, "Calle 123")

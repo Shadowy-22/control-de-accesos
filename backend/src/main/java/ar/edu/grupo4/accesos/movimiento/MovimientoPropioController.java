@@ -53,13 +53,14 @@ public class MovimientoPropioController {
     ) {
         Long perfilId = usuarioActual.perfilIdAprobado();
         MovimientoPropioFiltros filtros = new MovimientoPropioFiltros(desde, hasta, dni, barrioId);
-        return movimientoService.consultarHistorialPropio(perfilId, filtros, OrdenPermitido.validar(pageable, Set.of()));
+        return movimientoService.consultarHistorialPropio(perfilId, filtros,
+            OrdenPermitido.validar(pageable, Set.of("fechaHora", "trabajador", "dni", "barrio")));
     }
 
-    /** US-31: barrios donde el perfil está habilitado, para el filtro de barrio. */
+    /** US-31: barrios donde el perfil está habilitado o tuvo accesos, para el filtro de barrio. */
     @GetMapping("/barrios")
-    @Operation(summary = "Listar los barrios habilitados, para el filtro del historial")
-    public List<BarrioFiltroResponse> listarBarriosHabilitados() {
-        return movimientoService.listarBarriosHabilitados(usuarioActual.perfilIdAprobado());
+    @Operation(summary = "Listar los barrios con habilitación o con accesos, para el filtro del historial")
+    public List<BarrioFiltroResponse> listarBarriosDelHistorial() {
+        return movimientoService.listarBarriosDelHistorial(usuarioActual.perfilIdAprobado());
     }
 }

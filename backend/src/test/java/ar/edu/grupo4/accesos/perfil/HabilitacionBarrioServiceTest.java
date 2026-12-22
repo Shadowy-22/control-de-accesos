@@ -22,6 +22,8 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -72,11 +74,11 @@ class HabilitacionBarrioServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
         Perfil limpiezas = empresa(10L, "Limpiezas del Norte S.R.L.");
         Perfil marcos = monotributista(20L, "Marcos", "Aprobado");
-        when(perfilRepository.listarAprobadosParaBarrio(BARRIO_ID, null, null, pageable))
+        when(perfilRepository.listarAprobadosParaBarrio(eq(BARRIO_ID), isNull(), isNull(), isNull(), any()))
             .thenReturn(new PageImpl<>(List.of(limpiezas, marcos), pageable, 2));
         when(perfilRepository.perfilesHabilitadosEnBarrio(BARRIO_ID, List.of(10L, 20L))).thenReturn(List.of(10L));
 
-        PageResponse<PerfilBarrioResponse> resultado = service.listar(null, null, pageable);
+        PageResponse<PerfilBarrioResponse> resultado = service.listar(null, null, null, pageable);
 
         assertThat(resultado.content()).extracting(PerfilBarrioResponse::nombre, PerfilBarrioResponse::habilitado)
             .containsExactly(tuple("Limpiezas del Norte S.R.L.", true), tuple("Marcos Aprobado", false));
@@ -87,12 +89,12 @@ class HabilitacionBarrioServiceTest {
     @DisplayName("US-33 CA-1 y CA-2: sin filtros se consultan los perfiles Aprobados del barrio de la sesión")
     void listar_sinFiltros_consultaElBarrioDeLaSesion() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(perfilRepository.listarAprobadosParaBarrio(any(), any(), any(), any()))
+        when(perfilRepository.listarAprobadosParaBarrio(any(), any(), any(), any(), any()))
             .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        service.listar(null, null, pageable);
+        service.listar(null, null, null, pageable);
 
-        verify(perfilRepository).listarAprobadosParaBarrio(BARRIO_ID, null, null, pageable);
+        verify(perfilRepository).listarAprobadosParaBarrio(eq(BARRIO_ID), isNull(), isNull(), isNull(), any());
     }
 
     // ── US-35: Filtrar por condición de acceso y tipo de entidad ─────────────────────
@@ -102,12 +104,12 @@ class HabilitacionBarrioServiceTest {
     void listar_conFiltrosCombinados_losPasaALaConsulta() {
         Pageable pageable = PageRequest.of(0, 10);
         Perfil limpiezas = empresa(10L, "Limpiezas del Norte S.R.L.");
-        when(perfilRepository.listarAprobadosParaBarrio(BARRIO_ID, "EMPRESA", "HABILITADO", pageable))
+        when(perfilRepository.listarAprobadosParaBarrio(eq(BARRIO_ID), eq("EMPRESA"), eq("HABILITADO"), eq("limpieza"), any()))
             .thenReturn(new PageImpl<>(List.of(limpiezas), pageable, 1));
         when(perfilRepository.perfilesHabilitadosEnBarrio(BARRIO_ID, List.of(10L))).thenReturn(List.of(10L));
 
         PageResponse<PerfilBarrioResponse> resultado =
-            service.listar(TipoPerfil.EMPRESA, CondicionBarrio.HABILITADO, pageable);
+            service.listar(TipoPerfil.EMPRESA, CondicionBarrio.HABILITADO, "Limpieza", pageable);
 
         assertThat(resultado.content()).extracting(PerfilBarrioResponse::nombre, PerfilBarrioResponse::habilitado)
             .containsExactly(tuple("Limpiezas del Norte S.R.L.", true));
@@ -117,34 +119,34 @@ class HabilitacionBarrioServiceTest {
     @DisplayName("US-35: filtrar solo por condición deja el tipo en todos")
     void listar_soloCondicion_noFiltraPorTipo() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(perfilRepository.listarAprobadosParaBarrio(any(), any(), any(), any()))
+        when(perfilRepository.listarAprobadosParaBarrio(any(), any(), any(), any(), any()))
             .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        service.listar(null, CondicionBarrio.DESHABILITADO, pageable);
+        service.listar(null, CondicionBarrio.DESHABILITADO, null, pageable);
 
-        verify(perfilRepository).listarAprobadosParaBarrio(BARRIO_ID, null, "DESHABILITADO", pageable);
+        verify(perfilRepository).listarAprobadosParaBarrio(eq(BARRIO_ID), isNull(), eq("DESHABILITADO"), isNull(), any());
     }
 
     @Test
     @DisplayName("US-35: filtrar solo por tipo deja la condición en todos")
     void listar_soloTipo_noFiltraPorCondicion() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(perfilRepository.listarAprobadosParaBarrio(any(), any(), any(), any()))
+        when(perfilRepository.listarAprobadosParaBarrio(any(), any(), any(), any(), any()))
             .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        service.listar(TipoPerfil.MONOTRIBUTISTA, null, pageable);
+        service.listar(TipoPerfil.MONOTRIBUTISTA, null, null, pageable);
 
-        verify(perfilRepository).listarAprobadosParaBarrio(BARRIO_ID, "MONOTRIBUTISTA", null, pageable);
+        verify(perfilRepository).listarAprobadosParaBarrio(eq(BARRIO_ID), eq("MONOTRIBUTISTA"), isNull(), isNull(), any());
     }
 
     @Test
     @DisplayName("US-33 CA-4: sin perfiles aprobados devuelve una página vacía sin consultar habilitaciones")
     void listar_sinPerfilesAprobados_devuelvePaginaVacia() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(perfilRepository.listarAprobadosParaBarrio(BARRIO_ID, null, null, pageable))
+        when(perfilRepository.listarAprobadosParaBarrio(eq(BARRIO_ID), isNull(), isNull(), isNull(), any()))
             .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        PageResponse<PerfilBarrioResponse> resultado = service.listar(null, null, pageable);
+        PageResponse<PerfilBarrioResponse> resultado = service.listar(null, null, null, pageable);
 
         assertThat(resultado.content()).isEmpty();
         assertThat(resultado.totalElements()).isZero();
@@ -157,8 +159,8 @@ class HabilitacionBarrioServiceTest {
         when(usuarioActual.barrioId())
             .thenThrow(new BusinessException("SIN_BARRIO", "No tenés un barrio asignado.", HttpStatus.FORBIDDEN));
 
-        assertThatThrownBy(() -> service.listar(null, null, PageRequest.of(0, 10))).isInstanceOf(BusinessException.class);
-        verify(perfilRepository, never()).listarAprobadosParaBarrio(any(), any(), any(), any());
+        assertThatThrownBy(() -> service.listar(null, null, null, PageRequest.of(0, 10))).isInstanceOf(BusinessException.class);
+        verify(perfilRepository, never()).listarAprobadosParaBarrio(any(), any(), any(), any(), any());
     }
 
     // ── US-34: Habilitar o deshabilitar un perfil en el barrio ───────────────────────

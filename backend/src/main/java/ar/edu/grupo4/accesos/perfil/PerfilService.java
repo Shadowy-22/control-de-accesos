@@ -4,6 +4,7 @@ import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
+import ar.edu.grupo4.accesos.common.paging.TextoBusqueda;
 import ar.edu.grupo4.accesos.common.storage.FileStorageService;
 import ar.edu.grupo4.accesos.movimiento.MovimientoService;
 import ar.edu.grupo4.accesos.perfil.dto.PerfilResponse;
@@ -28,9 +29,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.text.Normalizer;
 import java.time.OffsetDateTime;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
 @Service
@@ -187,21 +186,10 @@ public class PerfilService {
      */
     @Transactional(readOnly = true)
     public PageResponse<PerfilResponse> listar(EstadoPerfil estado, String q, Pageable pageable) {
-        String filtroTexto = (q != null && !q.isBlank()) ? escaparLike(sinTildes(q.trim())) : null;
-        Page<Perfil> pagina = perfilRepository.listarConFiltros(estado, filtroTexto, pageable);
+        String filtroTexto = TextoBusqueda.normalizar(q);
+        Page<Perfil> pagina = perfilRepository.listarConFiltros(estado, filtroTexto,
+            PerfilRepository.ORDEN_LISTADO.aplicar(pageable));
         return PageResponse.from(pagina.map(PerfilResponse::from));
-    }
-
-    private String escaparLike(String texto) {
-        return texto
-            .replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_");
-    }
-
-    // Minúsculas y sin tildes, igual que el TRANSLATE de la consulta: "Álvarez" -> "alvarez", "Núñez" -> "nunez"
-    private String sinTildes(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -484,7 +472,7 @@ public class PerfilService {
 
     private void validarArchivoConstancia(MultipartFile archivo) {
         if (archivo == null || archivo.isEmpty()) {
-            throw new BusinessException("CONSTANCIA_OBLIGATORIA", "Debe adjuntar la constancia de inscripción", HttpStatus.BAD_REQUEST);
+            throw new BusinessException("CONSTANCIA_OBLIGATORIA", "Adjuntá la constancia de inscripción", HttpStatus.BAD_REQUEST);
         }
 
         // Tipo real (%PDF) y tamaño: validación común de T-05, la misma que usan los documentos de US-28

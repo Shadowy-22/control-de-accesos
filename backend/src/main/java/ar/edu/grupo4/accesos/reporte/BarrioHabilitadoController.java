@@ -4,12 +4,14 @@ import ar.edu.grupo4.accesos.common.paging.OrdenPermitido;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.reporte.dto.BarrioHabilitadoResponse;
 import ar.edu.grupo4.accesos.usuario.UsuarioActual;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Set;
@@ -30,12 +32,14 @@ public class BarrioHabilitadoController {
 
     @GetMapping
     public PageResponse<BarrioHabilitadoResponse> listarBarriosHabilitados(
+            @RequestParam(required = false) @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String q,
             @PageableDefault(size = 10) Pageable pageable
     ) {
         Long perfilId = usuarioActual.perfilIdAprobado();
         return barrioHabilitadoService.listarBarriosHabilitados(
             perfilId,
-            OrdenPermitido.validar(pageable, Set.of())
+            q,
+            OrdenPermitido.validar(pageable, Set.of("nombre", "localidad", "direccion"))
         );
     }
 }

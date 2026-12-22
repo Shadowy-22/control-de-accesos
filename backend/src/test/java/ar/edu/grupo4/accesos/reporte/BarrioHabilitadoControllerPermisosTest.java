@@ -92,10 +92,10 @@ class BarrioHabilitadoControllerPermisosTest {
         when(usuarioActual.perfilIdAprobado()).thenReturn(7L);
         Pageable pageable = PageRequest.of(0, 10);
         PageResponse<BarrioHabilitadoResponse> respuesta = new PageResponse<>(List.of(), 0, 10, 0, 0);
-        when(service.listarBarriosHabilitados(7L, pageable)).thenReturn(respuesta);
+        when(service.listarBarriosHabilitados(7L, null, pageable)).thenReturn(respuesta);
 
-        assertThat(controller.listarBarriosHabilitados(pageable)).isEqualTo(respuesta);
-        verify(service).listarBarriosHabilitados(7L, pageable);
+        assertThat(controller.listarBarriosHabilitados(null, pageable)).isEqualTo(respuesta);
+        verify(service).listarBarriosHabilitados(7L, null, pageable);
     }
 
     @Test
@@ -105,7 +105,7 @@ class BarrioHabilitadoControllerPermisosTest {
         when(usuarioActual.perfilIdAprobado()).thenThrow(new BusinessException("PERFIL_NO_APROBADO",
             "Tu perfil no está aprobado. Contactá al Administrador de la plataforma.", HttpStatus.FORBIDDEN));
 
-        assertThatThrownBy(() -> controller.listarBarriosHabilitados(PageRequest.of(0, 10)))
+        assertThatThrownBy(() -> controller.listarBarriosHabilitados(null, PageRequest.of(0, 10)))
             .isInstanceOf(BusinessException.class)
             .hasFieldOrPropertyWithValue("code", "PERFIL_NO_APROBADO")
             .hasFieldOrPropertyWithValue("status", HttpStatus.FORBIDDEN);
@@ -116,7 +116,7 @@ class BarrioHabilitadoControllerPermisosTest {
     @Test
     @DisplayName("US-30: sin autenticación lanza error de autenticación sin tocar el Service ni UsuarioActual")
     void sinTokenDaErrorAutenticacion() {
-        assertThatThrownBy(() -> controller.listarBarriosHabilitados(PageRequest.of(0, 10)))
+        assertThatThrownBy(() -> controller.listarBarriosHabilitados(null, PageRequest.of(0, 10)))
             .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
 
         verifyNoInteractions(service, usuarioActual);
@@ -128,20 +128,20 @@ class BarrioHabilitadoControllerPermisosTest {
     void otroRolRecibe403(String rol) {
         sesionCon(rol);
 
-        assertThatThrownBy(() -> controller.listarBarriosHabilitados(PageRequest.of(0, 10)))
+        assertThatThrownBy(() -> controller.listarBarriosHabilitados(null, PageRequest.of(0, 10)))
             .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(service, usuarioActual);
     }
 
     @Test
-    @DisplayName("US-30: ?sort= es rechazado con ORDEN_INVALIDO antes de llamar al Service")
+    @DisplayName("US-30: ordenar por un campo que no se ofrece se rechaza (ORDEN_INVALIDO) antes de llamar al Service")
     void sortSeRechaza() {
         sesionCon("MONOTRIBUTISTA");
         when(usuarioActual.perfilIdAprobado()).thenReturn(7L);
-        Pageable conSort = PageRequest.of(0, 10, Sort.by("nombre"));
+        Pageable conSort = PageRequest.of(0, 10, Sort.by("operadorId"));
 
-        assertThatThrownBy(() -> controller.listarBarriosHabilitados(conSort))
+        assertThatThrownBy(() -> controller.listarBarriosHabilitados(null, conSort))
             .isInstanceOf(BusinessException.class)
             .hasFieldOrPropertyWithValue("code", "ORDEN_INVALIDO");
 

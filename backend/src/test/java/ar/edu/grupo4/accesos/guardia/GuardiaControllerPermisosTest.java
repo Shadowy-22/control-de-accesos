@@ -78,9 +78,9 @@ class GuardiaControllerPermisosTest {
         Pageable pagina = PageRequest.of(0, 10);
         PageResponse<GuardiaResponse> guardias = new PageResponse<>(
             List.of(new GuardiaResponse(4L, "Gustavo", "Guardia", "guardia@seed.test", true)), 0, 10, 1, 1);
-        when(service.listar(pagina)).thenReturn(guardias);
+        when(service.listar(null, pagina)).thenReturn(guardias);
 
-        assertThat(controller.listar(pagina)).isEqualTo(guardias);
+        assertThat(controller.listar(null, pagina)).isEqualTo(guardias);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -91,7 +91,7 @@ class GuardiaControllerPermisosTest {
 
         // La seguridad se evalúa antes de ejecutar el método: los argumentos no llegan a usarse
         assertThatThrownBy(() -> controller.crear(null)).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> controller.listar(PageRequest.of(0, 10))).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> controller.listar(null, PageRequest.of(0, 10))).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.obtener(4L)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.modificar(4L, null)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.cambiarEstado(4L, null)).isInstanceOf(AccessDeniedException.class);

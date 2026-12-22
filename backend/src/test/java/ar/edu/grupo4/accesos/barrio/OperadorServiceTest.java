@@ -91,9 +91,10 @@ class OperadorServiceTest {
 
     @Test
     void buscarPorIdsDevuelveLosOperadoresIndexadosPorId() {
-        when(operadorRepository.findAllById(List.of(3L, 4L))).thenReturn(List.of(
-            new Operador(3L, "Olga", "Operadora", "1145550001"),
-            new Operador(4L, "Oscar", "Libre", "1145550002")));
+        List<OperadorRepository.OperadorConEmail> encontrados = List.of(
+            fila(3L, "Olga", "Operadora", "olga@barrio.test", null, null),
+            fila(4L, "Oscar", "Libre", "oscar@barrio.test", null, null));
+        when(operadorRepository.buscarConEmail(List.of(3L, 4L))).thenReturn(encontrados);
 
         assertThat(service.buscarPorIds(List.of(3L, 4L))).containsOnlyKeys(3L, 4L);
     }
@@ -117,7 +118,7 @@ class OperadorServiceTest {
         List<OperadorRepository.OperadorListado> filas = List.of(
             fila(1L, "Olga", "Operadora", "olga@barrio.test", 7L, "Barrio Los Álamos"),
             fila(2L, "Oscar", "Libre", "oscar@barrio.test", null, null));
-        when(operadorRepository.listarConFiltros(isNull(), isNull(), eq(pageable)))
+        when(operadorRepository.listarConFiltros(isNull(), isNull(), any()))
             .thenReturn(new PageImpl<>(filas, pageable, 2));
 
         PageResponse<OperadorListadoResponse> pagina = service.listar(null, null, pageable);
@@ -137,7 +138,7 @@ class OperadorServiceTest {
         service.listar(EstadoOperador.OCUPADO, " 50%_a\\b ", pageable);
 
         // % y _ llegan como texto (con barra), y la propia barra también; el texto va sin espacios al inicio ni al final
-        verify(operadorRepository).listarConFiltros("OCUPADO", "50\\%\\_a\\\\b", pageable);
+        verify(operadorRepository).listarConFiltros(eq("OCUPADO"), eq("50\\%\\_a\\\\b"), any());
     }
 
     @Test
@@ -148,7 +149,7 @@ class OperadorServiceTest {
         service.listar(EstadoOperador.DISPONIBLE, "Inés Núñez", pageable);
 
         // La consulta compara contra nombre y apellido también en minúsculas y sin tildes (SIN_TILDES)
-        verify(operadorRepository).listarConFiltros("DISPONIBLE", "ines nunez", pageable);
+        verify(operadorRepository).listarConFiltros(eq("DISPONIBLE"), eq("ines nunez"), any());
     }
 
     @Test
@@ -158,7 +159,7 @@ class OperadorServiceTest {
 
         service.listar(EstadoOperador.DISPONIBLE, "   ", pageable);
 
-        verify(operadorRepository).listarConFiltros("DISPONIBLE", null, pageable);
+        verify(operadorRepository).listarConFiltros(eq("DISPONIBLE"), isNull(), any());
     }
 
     @Test
