@@ -69,6 +69,10 @@ const ACLARACIONES: ReactNode[] = [
     Un <b>egreso automático</b> lo registra el sistema y no el Guardia: por ejemplo, si se desactiva un barrio con gente
     adentro.
   </>,
+  <>
+    Un trabajador <b>dado de baja</b> ya no puede ingresar con esa empresa, pero no se borra: la Empresa lo encuentra con
+    «Mostrar dados de baja» y lo puede reincorporar.
+  </>,
 ];
 
 function leerHechos(): number[] {
@@ -133,7 +137,8 @@ export function GuiaDemo() {
       >
         <Paragraph type="secondary">
           Podés entrar con los botones de cada rol y mirar libremente. Si querés ver cómo se conectan, seguí estos
-          pasos: creás tu propio barrio, con sus cuentas, y registrás un ingreso de punta a punta.
+          pasos: creás tu propio barrio, con sus cuentas, y registrás un ingreso de punta a punta. Cada cuenta ve solo lo
+          suyo: por eso hay que cerrar sesión y entrar con otra.
         </Paragraph>
         <Paragraph type="secondary">
           Esos botones entran con cuentas de prueba ya armadas. Para usar una que creaste vos, tocá{' '}

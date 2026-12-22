@@ -225,7 +225,7 @@ aparte, para que cada listado tenga 2 o 3 páginas y haya egresos automáticos c
 | Usuario | Qué mostrar |
 |---|---|
 | `admin@seed.test` | Barrios (16), Operadores (16) y Empresas y Monotributistas con varias páginas y filtros; *Servicios Generales del Plata* aparece Suspendida |
-| `operador@seed.test` | Guardias (13), Empresas del barrio y el historial de *Los Álamos* con varias páginas; egresos automáticos **por suspensión** (botón "+" en Motivo) |
+| `operador@seed.test` | Guardias (13), Empresas del barrio y el historial de *Los Álamos* con varias páginas; egresos automáticos **por suspensión** (botón "Ver motivo" en Egreso automático) |
 | `empresa.demo@seed.test` | 28 trabajadores (vigentes, vencidos, sin documentación y bajas) e historial con varias páginas; egresos automáticos **por desactivación** de *Barrio El Molino* |
 | `mono.demo@seed.test` | Historial propio con varias páginas (Monotributista) |
 | `guardia@seed.test` | DNI `42000101` (Claudio Vera): 5 vínculos, cada uno con un resultado distinto (ver "Datos para la garita") |
