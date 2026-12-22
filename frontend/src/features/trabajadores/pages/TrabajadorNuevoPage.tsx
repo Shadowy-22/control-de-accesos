@@ -22,7 +22,7 @@ import {
   UploadOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router';
-import dayjs, { type Dayjs } from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import {
   subirDocumento,
   subirFoto,
@@ -34,12 +34,14 @@ import { reglaNombre } from '../../../shared/lib/nombre';
 import { PATHS } from '../../../routes/paths';
 import { palette } from '../../../app/theme';
 import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
+import { usePantalla } from '../../../shared/hooks/usePantalla';
 import { CampoVencimiento } from '../components/CampoVencimiento';
 import { TituloDocumento } from '../components/TituloDocumento';
 import { ES_DEMO } from '../../../shared/lib/demo';
 import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
 import { AvisoArchivosDemo } from '../../demo/AvisoArchivosDemo';
 import { ventanaConCalendario } from '../ventanaConCalendario';
+import { yaVencio } from '../yaVencio';
 
 /**
  * US-25: Registrar trabajador.
@@ -53,6 +55,7 @@ export function TrabajadorNuevoPage() {
   const navigate = useNavigate();
   const volver = () => navigate(rutaListado(PATHS.trabajadores));
   const { message } = App.useApp();
+  const { esCelular } = usePantalla();
   const [form] = Form.useForm();
   const crear = useCrearTrabajador();
 
@@ -382,7 +385,8 @@ export function TrabajadorNuevoPage() {
             <div style={{ marginBottom: 8 }}><TituloDocumento nombre="Póliza de ART" /></div>
             {artFile ? (
               <Flex vertical gap={8}>
-                <Flex gap={8}>
+                {/* En el celular no entran los dos en un renglón: Quitar baja */}
+                <Flex gap={8} wrap={esCelular}>
                   <Upload
                     accept=".pdf"
                     showUploadList={false}
@@ -397,6 +401,7 @@ export function TrabajadorNuevoPage() {
                   <Button
                     danger
                     icon={<DeleteOutlined />}
+                    style={{ flexGrow: esCelular ? 1 : 0 }}
                     onClick={() => {
                       setArtFile(null);
                       setArtFecha(null);
@@ -416,7 +421,7 @@ export function TrabajadorNuevoPage() {
                     onClick={() => handleAbrirEditarFecha('ART')}
                     style={{ padding: 0, height: 'auto', fontSize: 13 }}
                   >
-                    Vence: {artFecha?.format('DD/MM/YYYY')}
+                    {artFecha && yaVencio(artFecha) ? 'Venció' : 'Vence'}: {artFecha?.format('DD/MM/YYYY')}
                   </Button>
                 </Flex>
               </Flex>
@@ -444,7 +449,8 @@ export function TrabajadorNuevoPage() {
             <div style={{ marginBottom: 8 }}><TituloDocumento nombre="Seguro de Vida" /></div>
             {seguroFile ? (
               <Flex vertical gap={8}>
-                <Flex gap={8}>
+                {/* En el celular no entran los dos en un renglón: Quitar baja */}
+                <Flex gap={8} wrap={esCelular}>
                   <Upload
                     accept=".pdf"
                     showUploadList={false}
@@ -459,6 +465,7 @@ export function TrabajadorNuevoPage() {
                   <Button
                     danger
                     icon={<DeleteOutlined />}
+                    style={{ flexGrow: esCelular ? 1 : 0 }}
                     onClick={() => {
                       setSeguroFile(null);
                       setSeguroFecha(null);
@@ -478,7 +485,7 @@ export function TrabajadorNuevoPage() {
                     onClick={() => handleAbrirEditarFecha('SEGURO_VIDA')}
                     style={{ padding: 0, height: 'auto', fontSize: 13 }}
                   >
-                    Vence: {seguroFecha?.format('DD/MM/YYYY')}
+                    {seguroFecha && yaVencio(seguroFecha) ? 'Venció' : 'Vence'}: {seguroFecha?.format('DD/MM/YYYY')}
                   </Button>
                 </Flex>
               </Flex>
@@ -555,14 +562,6 @@ export function TrabajadorNuevoPage() {
             </Typography.Text>
           )}
           <CampoVencimiento value={modalFecha} onChange={setModalFecha} autoFocus />
-          {modalFecha && modalFecha.isBefore(dayjs().startOf('day')) && (
-            <Alert
-              type="warning"
-              showIcon
-              title="La fecha ingresada ya venció. El estado documental quedará en 'Vencido' y no habilitará el ingreso en garita hasta que se renueve."
-              style={{ fontSize: 12 }}
-            />
-          )}
         </Flex>
       </Modal>
     </>

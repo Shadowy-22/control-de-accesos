@@ -212,7 +212,7 @@ export function DatosPersonalesPage() {
     setModalBorrarDocTipo(null);
   };
 
-  // Descarga un documento guardado (uno elegido y sin guardar ya lo tiene en su computadora)
+  // Descarga un documento guardado (el elegido y sin guardar lo descarga la tarjeta)
   const handleDescargarDoc = async (tipo: TipoDocumento, documento?: DocumentoResponse) => {
     if (!documento) return;
     try {

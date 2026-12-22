@@ -5,6 +5,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { palette } from '../../../app/theme';
 import { EstadoTag, type Estado } from '../../../shared/components/EstadoTag';
 import { TituloDocumento, type NombreDocumento } from './TituloDocumento';
+import { yaVencio } from '../yaVencio';
 import type { ApiSchema } from '../../../shared/api/types';
 
 type DocumentoResponse = ApiSchema<'DocumentoResponse'>;
@@ -19,6 +20,7 @@ export interface TarjetaDocumentoProps {
   soloLectura?: boolean;
   onCargar: () => void;
   onBorrar: () => void;
+  /** Descarga el documento guardado; uno elegido y sin guardar lo descarga la tarjeta, sin pasar por el servidor */
   onDescargar: () => void;
   /** Descarta el cambio sin guardar: vuelve a lo que está guardado */
   onDeshacer: () => void;
@@ -28,8 +30,8 @@ export interface TarjetaDocumentoProps {
  * Tarjeta compartida para gestión documental (ART y Seguro de Vida) (US-24, US-28).
  * Muestra el estado visual de la póliza, datos de vencimiento, descarga, renovación y eliminación.
  *
- * Elegir un archivo o borrar el que está no cambia nada hasta "Guardar cambios": mientras tanto la tarjeta dice
- * "Sin guardar" y no "Vigente", que es solo para lo que ya está guardado.
+ * Elegir un archivo o borrar el que está no cambia nada hasta "Guardar cambios": mientras tanto el estado dice cómo va
+ * a quedar y que está sin guardar.
  */
 export function TarjetaDocumento({
   titulo,
@@ -47,7 +49,8 @@ export function TarjetaDocumento({
   const guardado = !docNuevo && !eliminado ? docOriginal : undefined;
 
   let estado: Estado = 'PENDIENTE_CARGA';
-  if (docNuevo || borradoSinGuardar) estado = 'SIN_GUARDAR';
+  if (docNuevo) estado = yaVencio(docNuevo.fecha) ? 'VENCIDO_SIN_GUARDAR' : 'VIGENTE_SIN_GUARDAR';
+  else if (borradoSinGuardar) estado = 'BORRADO_SIN_GUARDAR';
   else if (guardado) estado = guardado.vencido ? 'VENCIDO' : 'VIGENTE';
 
   return (
@@ -64,6 +67,7 @@ export function TarjetaDocumento({
             <Datos archivo={docNuevo.archivo.name} vencimiento={docNuevo.fecha} />
             <Dato>Se carga al guardar los cambios.</Dato>
             <Flex gap={8} style={{ width: '100%', marginTop: 6 }} wrap="wrap">
+              <Accion icon={<DownloadOutlined />} onClick={() => descargarElegido(docNuevo.archivo)}>Descargar</Accion>
               <Accion icon={<SyncOutlined />} onClick={onCargar}>Cambiar</Accion>
               <Accion icon={<DeleteOutlined />} danger onClick={onDeshacer}>Quitar</Accion>
             </Flex>
@@ -99,6 +103,18 @@ export function TarjetaDocumento({
       </Flex>
     </Card>
   );
+}
+
+// Para comprobar que se eligió el archivo correcto antes de guardar
+function descargarElegido(archivo: File) {
+  const url = window.URL.createObjectURL(archivo);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = archivo.name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 }
 
 function Datos({ archivo, vencimiento }: { archivo: string; vencimiento: Dayjs }) {
