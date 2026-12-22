@@ -4713,7 +4713,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "// Inicia sesión como la otra Empresa de los datos de prueba",
-                  "pm.sendRequest({ url: pm.collectionVariables.get(\"baseUrl\") + \"/api/auth/login\", method: \"POST\",",
+                  "pm.sendRequest({ url: pm.variables.get(\"baseUrl\") + \"/api/auth/login\", method: \"POST\",",
                   "    header: { \"Content-Type\": \"application/json\" },",
                   "    body: { mode: \"raw\", raw: JSON.stringify({ email: \"empresa.sur@seed.test\", password: pm.collectionVariables.get(\"password\") }) }",
                   "}, (err, res) => pm.collectionVariables.set(\"tokenEmpresaSur\", res.json().token));"
