@@ -111,7 +111,7 @@ ellas el sistema funciona igual que siempre:
 | Dónde | Variable | Qué hace |
 |---|---|---|
 | Backend | `SPRING_PROFILES_ACTIVE=demo` | Activa `prod` y `seed`, los bloqueos y el reinicio de los datos (paquete `demo`) |
-| Frontend, al compilar | `VITE_DEMO=true` | Botones para entrar con cada rol, avisos de que los datos son inventados y vista previa del link al compartirlo |
+| Frontend, al compilar | `VITE_DEMO=true` | Botones para entrar con una cuenta de prueba de cada rol, guía "Cómo probar la demo", aviso de cómo entrar al crear un Operador o un Guardia, avisos de que los datos son inventados y vista previa del link al compartirlo |
 
 - **Bloqueado para todos** (403 `NO_DISPONIBLE_EN_DEMO`): registro, recuperar y cambiar contraseñas, y subir o eliminar
   archivos.
@@ -311,6 +311,10 @@ Reglas del equipo:
   `NotFoundException`. Nunca se arma una respuesta de error a mano en un Controller.
 - **Listados paginados (RNF-08):** recibir `Pageable` y devolver `PageResponse<T>` (`common/paging`);
   en el frontend, el tipo `PageResponse<T>` de `shared/types/page.ts`. `page` empieza en 0.
+- **Búsqueda y orden de los listados:** `?q=` busca el texto sin distinguir mayúsculas ni tildes (`TextoBusqueda`) y
+  `?sort=campo,asc|desc` ordena por los campos que declara cada consulta (`OrdenListado`, en `common/paging`); otro campo
+  responde `ORDEN_INVALIDO`. En el frontend, `useBuscador` y `useOrden` los guardan en la dirección de la página, y
+  `TablaResponsiva` muestra el orden en los títulos de la tabla o en un desplegable en las tarjetas.
 - **Frontend:** usar `shared/lib/apiError.ts`: `getErrorMessage(error)` para mostrar el mensaje y
   `form.setFields(toFormFieldErrors(error))` para marcar los campos de un formulario de Ant Design.
 
@@ -382,7 +386,7 @@ La carpeta `postman/` tiene la colección `accesos.postman_collection.json`, el 
 4. Correr la colección entera con **Run collection**, en orden. La carpeta "1. Inicio de sesión" guarda el token de
    cada rol y las siguientes lo usan.
 
-- Son 139 pedidos con sus tests: camino feliz de cada rol (Administrador, Operador, Guardia, Empresa, Monotributista),
+- Son 141 pedidos con sus tests: camino feliz de cada rol (Administrador, Operador, Guardia, Empresa, Monotributista),
   listados con búsqueda y filtros, y los errores
   esperados: sin sesión (401), rol equivocado (403), datos inválidos (400), reglas de negocio (422 con su `code`)
   y token usado después de cerrar sesión.
