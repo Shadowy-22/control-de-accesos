@@ -143,8 +143,10 @@ Para publicarlo gratis: la base en Neon, el backend en Render (`render.yaml`) y 
    `frontend/vercel.json`, corregirla ahí.
 4. **Para que no se apague:** un servicio gratuito que visite `https://<render>/api/demo/salud` cada 10 minutos. Esa
    dirección no usa la base, así Neon se puede apagar y no gasta las horas del mes.
-   Tiene que ser las 24 horas: ese servicio lo mantiene despierto, pero puede no despertarlo si ya se apagó. De eso se
-   ocupa `.github/workflows/despertar-demo.yml`, que cada 3 horas insiste hasta que responda. Si cambia la dirección de
+   Alcanza con visitarlo de 8 a 24 (`*/10 8-23 * * *`, hora argentina): de madrugada se apaga y gasta menos horas de
+   Render. Ese servicio lo mantiene despierto, pero puede no despertarlo. De eso se ocupa
+   `.github/workflows/despertar-demo.yml`, que a las 7:50 insiste hasta que responda y lo repite cada 3 horas hasta las
+   22:50. Si se apagó de noche, los datos se reinician al despertar y no a las 5. Si cambia la dirección de
    Render, corregirla también ahí. GitHub desactiva las tareas programadas tras 60 días sin actividad en el repositorio.
 
 ### Desarrollo
