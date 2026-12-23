@@ -4,7 +4,9 @@ name: Despertar la demo
 
 on:
   schedule:
-    - cron: '17 */3 * * *' # Cada 3 horas (UTC), fuera de la hora en punto, que es cuando GitHub más se atrasa
+    # En UTC. En Argentina: 7:50, justo antes que cron-job.org (de 8 a 24), y cada 3 horas hasta las 22:50, por si
+    # se durmió en el día. De madrugada no corre: se deja dormir para gastar menos horas de Render.
+    - cron: '50 1,10,13,16,19,22 * * *'
   workflow_dispatch: # Botón para correrla a mano desde la pestaña Actions
 
 permissions: {} # No necesita leer ni escribir nada del repositorio
