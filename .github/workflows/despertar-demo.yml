@@ -1,0 +1,34 @@
+# Despierta el backend de la demo si Render lo apagó (docs/GUIA-TECNICA.md, "Modo demo").
+# cron-job.org lo mantiene despierto, pero no puede despertarlo: hace un solo pedido y no espera a que arranque.
+name: Despertar la demo
+
+on:
+  schedule:
+    - cron: '17 */3 * * *' # Cada 3 horas (UTC), fuera de la hora en punto, que es cuando GitHub más se atrasa
+  workflow_dispatch: # Botón para correrla a mano desde la pestaña Actions
+
+permissions: {} # No necesita leer ni escribir nada del repositorio
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Insistir hasta que responda
+        env:
+          URL: https://control-de-accesos-demo.onrender.com/api/demo/salud
+        run: |
+          # Arrancar tarda unos 2 minutos: insiste durante 6 como máximo
+          limite=$((SECONDS + 360))
+          while [ "$SECONDS" -lt "$limite" ]; do
+            # Dormido, Render puede contestar con su propia página: se mira el texto y no solo el código 200
+            respuesta=$(curl --silent --max-time 60 "$URL" || true)
+            if [[ "$respuesta" == *'"estado":"OK"'* ]]; then
+              echo "La demo está despierta (a los $SECONDS segundos)"
+              exit 0
+            fi
+            echo "Todavía no responde, a los $SECONDS segundos"
+            sleep 10
+          done
+          echo "::error::La demo no respondió en 6 minutos. Revisar los logs de Render."
+          exit 1
